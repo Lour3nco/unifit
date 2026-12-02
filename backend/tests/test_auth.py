@@ -16,7 +16,7 @@ def test_login_certo_devolve_token_que_abre_a_api(cliente, conta):
     assert r.status_code == 200
     token = r.json()["access_token"]
     me = cliente.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
-    assert me.json() == {"id": u.id, "nome": u.nome, "email": u.email, "perfil": "administrador"}
+    assert me.json() == {"id": u.id, "nome": u.nome, "email": u.email, "perfil": "administrador", "foto_versao": None}
 
 
 def test_senha_errada_e_email_inexistente_dao_a_mesma_resposta(cliente, conta):

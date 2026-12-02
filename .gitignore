@@ -15,3 +15,7 @@ dist/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# vídeos de referência da análise de postura (só o manifesto vai para o repositório)
+backend/tests/videos_referencia/*
+!backend/tests/videos_referencia/manifesto.json

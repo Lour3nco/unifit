@@ -9,10 +9,11 @@ const TEXTOS = {
   equipe: { sub: "Acesse o painel da sua academia", cta: "Novo na equipe?", link: "Solicitar acesso" },
 };
 
-export default function Login({ aba, onAba, onCadastro, onEsqueci }) {
+export default function Login({ aba, onAba, onCadastro, onEsqueci, onPrimeiroAcesso }) {
   const { entrar, aviso } = useAuth();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [manterConectado, setManterConectado] = useState(true);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const t = TEXTOS[aba] || TEXTOS.equipe;
@@ -27,7 +28,7 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci }) {
     setErro("");
     setEnviando(true);
     try {
-      await entrar(email.trim(), senha, aba); // "aluno" ou "equipe": o back-end confere o perfil da conta
+      await entrar(email.trim(), senha, aba, manterConectado); // aba "aluno"/"equipe": o back-end confere o perfil
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
@@ -66,7 +67,10 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci }) {
             placeholder="••••••••" autoComplete="current-password" required />
         </label>
 
-        <label className="check"><input type="checkbox" defaultChecked /> Manter conectado</label>
+        <label className="check" title="Desmarque em computador compartilhado: a sessão termina ao fechar o navegador.">
+          <input type="checkbox" checked={manterConectado} onChange={(e) => setManterConectado(e.target.checked)} />
+          Manter conectado
+        </label>
 
         <div className="err" role="alert">{erro || aviso}</div>
 
@@ -77,6 +81,11 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci }) {
         <p className="rodape">
           {t.cta} <button type="button" className="linkbtn" onClick={onCadastro}>{t.link}</button>
         </p>
+        {aba === "aluno" && (
+          <p className="rodape primeiro-acesso">
+            Matriculado pela recepção? <button type="button" className="linkbtn" onClick={onPrimeiroAcesso}>Primeiro acesso</button>
+          </p>
+        )}
       </form>
     </section>
   );

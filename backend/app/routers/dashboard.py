@@ -12,6 +12,7 @@ from ..deps import exige_perfis
 from ..reflexao import tabela
 from ..schemas import AlunoRisco, CheckinDia, DashboardOut
 from ..services.academia import EM_ABERTO, dia_local, hoje as hoje_local
+from ..services.aulas import indicadores_do_dia
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]
@@ -54,7 +55,9 @@ def dashboard(db: Session = Depends(get_db), _=Depends(acesso)):
                  .select_from(prev.join(alu, alu.c.id == prev.c.aluno_id))
                  .where(prev.c.data_previsao == ultima).order_by(prev.c.probabilidade.desc()).limit(5)).all()]
 
+    aulas = indicadores_do_dia(db, hoje)
     return DashboardOut(
+        aulas_hoje=aulas["aulas"], reservas_aulas_hoje=aulas["reservas"], ocupacao_aulas_hoje_pct=aulas["ocupacao_pct"],
         alunos_ativos=ativos, receita_mes=receita_mes,
         inadimplencia_pct=round(devendo / com_matricula * 100, 1) if com_matricula else 0.0,
         pagamentos_atrasados=atrasados, checkins_hoje=por_dia.get(hoje, 0), checkins_por_dia=checkins_por_dia,

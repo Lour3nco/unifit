@@ -124,19 +124,14 @@ precisa conseguir ver e registrar a ficha. Para mudar, troque `checar_atraso=Fal
 
 ---
 
-## Não corrigido no código: limite de tentativas de login
+## Limite de tentativas de login
 
-O limite (5 erros por e-mail, 20 por IP em 15 minutos, `backend/app/limite.py`) fica **em memória**:
-- zera quando o servidor reinicia;
-- com vários processos/servidores, cada um conta separado.
+O limite é de 5 erros por e-mail e 20 por IP em 15 minutos (`backend/app/limite.py`). Ele ficava em memória.
+Desde 30/11/2026 fica no **banco** (tabela `limite_eventos`): não zera quando o servidor reinicia e vale para
+vários processos. Ver [proximos-passos-sprint06.md](proximos-passos-sprint06.md), item 6.
 
-Com um único processo do uvicorn (como no `Dockerfile`) ele funciona. Para escalar, a contagem precisa ir para o
-Redis ou para o banco.
-
-**Configuração necessária atrás de proxy (Nginx, balanceador, Render etc.):** o `Dockerfile` já usa `--proxy-headers`,
-mas o uvicorn só confia no cabeçalho `X-Forwarded-For` vindo de `127.0.0.1`. Se o proxy estiver em outra máquina ou
-contêiner, defina a variável de ambiente `FORWARDED_ALLOW_IPS` com o IP do proxy. Sem isso, todos os usuários aparecem
-com o IP do proxy e 20 erros de qualquer pessoa bloqueiam o login de todo mundo por 15 minutos.
+**Atrás de proxy:** a leitura do IP real foi corrigida na rodada de segurança. Veja S1 e S2 em
+[seguranca.md](seguranca.md).
 
 ## Funcionalidade nova: reabrir mensalidade
 
@@ -146,7 +141,7 @@ Recepção e administrador podem desfazer uma baixa ou um cancelamento feito por
 - **O que acontece:** a mensalidade volta para `pendente`, ou `atrasado` se o vencimento já passou, e perde a
   data/forma de pagamento e o informe do aluno. Se ficar atrasada, volta a bloquear o check-in e as aulas pelo app.
 - **Recusas:** 409 se a mensalidade já está em aberto; 404 se não existe; 403 para instrutor e aluno.
-- **Limitação:** não há registro de quem reabriu nem quando (o sistema ainda não tem trilha de auditoria).
+- **Quem reabriu e quando:** registrado na auditoria desde 30/11/2026 (link *Histórico* no Financeiro).
 - **Testes:** `test_reabrir_pagamento_pago_desfaz_a_baixa`, `test_reabrir_cancelada_vencida_volta_atrasada_e_bloqueia_o_checkin`,
   `test_so_recepcao_e_admin_reabrem_pagamento` (em `backend/tests/test_regras.py`).
 

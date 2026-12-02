@@ -36,9 +36,13 @@ export default function Dashboard() {
     <PageHeader eyebrow={`Visão geral · ${mesAtual}`} title={`Bem-vindo, ${usuario.nome.split(" ")[0]}`}>
       <div className="searchbox">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-        <input type="search" placeholder="Buscar alunos, planos..." onKeyDown={(e) => e.key === "Enter" && navegar("/alunos")} />
+        {/* Enter abre a tela Alunos já filtrada pelo texto digitado */}
+        <input type="search" placeholder="Buscar aluno por nome, e-mail ou matrícula" aria-label="Buscar aluno"
+          onKeyDown={(e) => e.key === "Enter" && navegar("/alunos", { state: { busca: e.currentTarget.value.trim() } })} />
       </div>
-      {podeCadastrar && <button className="btn" type="button" onClick={() => navegar("/alunos")}>+ Novo aluno</button>}
+      {podeCadastrar && (
+        <button className="btn" type="button" onClick={() => navegar("/alunos", { state: { novoAluno: true } })}>+ Novo aluno</button>
+      )}
     </PageHeader>
   );
 
@@ -53,6 +57,9 @@ export default function Dashboard() {
       <div className="kpis">
         <div className="kpi"><small>Alunos ativos</small><strong>{d.alunos_ativos}</strong></div>
         <div className="kpi"><small>Check-ins hoje</small><strong>{d.checkins_hoje}</strong></div>
+        <div className="kpi" title="Aulas da grade de hoje, reservas feitas para elas e ocupação das vagas">
+          <small>Aulas hoje</small><strong>{d.aulas_hoje}</strong>
+          <em>{d.reservas_aulas_hoje} reserva(s) · {d.ocupacao_aulas_hoje_pct}% das vagas</em></div>
         <div className="kpi"><small>Receita do mês</small><strong>{brl(d.receita_mes)}</strong></div>
         <div className="kpi" title="Alunos com matrícula ativa que têm alguma mensalidade vencida e não paga">
           <small>Inadimplência</small><strong>{d.inadimplencia_pct}%</strong>

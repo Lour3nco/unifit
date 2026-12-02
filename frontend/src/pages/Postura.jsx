@@ -109,10 +109,19 @@ export default function Postura() {
         )}
         {etapa && <p className="hint" role="status">{etapa}</p>}
         <div className="err" role="alert">{erro}</div>
-        <p className="hint">Dica: filme de lado, com o corpo inteiro no quadro, câmera parada e boa luz. Até 100 MB; são analisados até 60 quadros.</p>
+        <div className="dicas-gravacao">
+          <strong>Como gravar para a análise funcionar</strong>
+          <ul>
+            <li>Celular <b>parado</b> (apoiado ou num tripé), <b>de lado</b> para o aluno, na altura do quadril.</li>
+            <li><b>Corpo inteiro</b> no quadro, boa luz e <b>só o aluno</b> na imagem.</li>
+            <li>De 3 a 5 repetições, em <b>10 a 30 segundos</b> (vídeos mais longos são analisados com menos detalhe).</li>
+            <li>Escolha o exercício certo: é por ele que o sistema sabe o que avaliar. Até 100 MB.</li>
+          </ul>
+        </div>
       </section>
 
       {sessao && <Resultado s={sessao} />}
+      <Calibracao />
 
       {aluno && (
         <section className="card" style={{ marginTop: 14 }}>
@@ -148,7 +157,7 @@ function Resultado({ s }) {
         <h3>{s.exercicio} · {s.aluno} · {dataHora(s.criado_em)}</h3>
         {s.status === "erro"
           ? <div className="err">{s.erro || "Não foi possível analisar o vídeo."}</div>
-          : <p className="hint">Analisando com IA... em CPU pode levar até 1 minuto (mais se houver outros vídeos na fila).
+          : <p className="hint">Analisando com IA... costuma levar alguns segundos (mais se houver outros vídeos na fila).
               Pode sair desta tela: o resultado fica no histórico.</p>}
       </section>
     );
@@ -171,12 +180,18 @@ function Resultado({ s }) {
           <strong>{s.fps_processado ?? "—"} fps</strong><em>vídeo original a {s.fps_original} fps</em></div>
       </div>
 
+      {r.movimento && <p className="hint">Avaliado como <b>{r.movimento}</b>, pela articulação do {NOMES[r.articulacao_principal].toLowerCase()}.</p>}
       <div className="alertas">
         {r.alertas.length === 0
           ? <p className="alerta ok"><b aria-hidden="true">✓</b> Nenhum problema evidente nos ângulos medidos.</p>
           : r.alertas.map((a) => <p className="alerta" key={a}><b aria-hidden="true">!</b> {a}</p>)}
         <p className="hint">Leitura automática para apoiar o instrutor, não substitui a avaliação presencial.</p>
       </div>
+
+      {r.repeticoes_detalhe?.length > 0 && (
+        <Repeticoes key={s.id} sessaoId={s.id} reps={r.repeticoes_detalhe} avaliacao={s.avaliacao || []}
+          articulacao={NOMES[r.articulacao_principal]} />
+      )}
 
       <div className="grid">
         <div>
@@ -220,6 +235,120 @@ function Resultado({ s }) {
         </div>
       )}
       <p className="hint">Modelo: {r.modelo} · {r.quadros_analisados} quadros em {r.tempo_ia_seg}s · vídeo de {s.duracao_seg}s ({s.video_nome})</p>
+    </section>
+  );
+}
+
+const OPCOES_AVALIACAO = [["", "Não avaliada"], ["correta", "Correta"], ["amplitude curta", "Amplitude curta"],
+  ["extensão incompleta", "Extensão incompleta"], ["tronco inclinado", "Tronco inclinado"], ["outro", "Outro erro"]];
+
+/** O que aconteceu em cada repetição (momento, ângulos e o que ficou fora do esperado) e a avaliação do
+ * instrutor, que alimenta a calibração das regras (docs/postura.md, etapa 3). */
+function Repeticoes({ sessaoId, reps, avaliacao, articulacao }) {
+  const inicial = Object.fromEntries(avaliacao.map((a) => [a.repeticao, a.correta ? "correta" : a.problema]));
+  const [opiniao, setOpiniao] = useState(inicial);
+  const [msg, setMsg] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  async function salvar() {
+    setMsg(""); setErro(""); setSalvando(true);
+    const repeticoes = Object.entries(opiniao).filter(([, v]) => v).map(([n, v]) => (
+      { repeticao: Number(n), correta: v === "correta", problema: v === "correta" ? null : v }));
+    try {
+      await api.put(`/postura/${sessaoId}/avaliacao`, { repeticoes });
+      setMsg("Avaliação salva. Ela ajuda a calibrar a análise.");
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <h4>Repetição por repetição</h4>
+      <div className="tablewrap">
+        <table className="t">
+          <thead><tr><th>#</th><th>Momento</th><th>{articulacao} no fundo</th><th>No topo</th><th>Sistema</th><th>Sua avaliação</th></tr></thead>
+          <tbody>
+            {reps.map((rep) => (
+              <tr key={rep.numero}>
+                <td>{rep.numero}ª</td><td>{rep.momento}</td><td>{Math.round(rep.fundo)}°</td><td>{Math.round(rep.topo)}°</td>
+                <td>{rep.problemas.length === 0 ? <span className="chip ativo">Correta</span>
+                  : rep.problemas.map((p) => <div key={p} className="problema-rep">{p.charAt(0).toUpperCase() + p.slice(1)}.</div>)}</td>
+                <td>
+                  <select className="compacto" value={opiniao[rep.numero] || ""} aria-label={`Sua avaliação da ${rep.numero}ª repetição`}
+                    onChange={(e) => { setMsg(""); setOpiniao({ ...opiniao, [rep.numero]: e.target.value }); }}>
+                    {OPCOES_AVALIACAO.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="acoes" style={{ marginTop: 8 }}>
+        <button className="btn-sec" type="button" disabled={salvando} onClick={salvar}>
+          {salvando ? "Salvando..." : "Salvar avaliação"}</button>
+        <small className="hint">Concorda com o sistema? Sua avaliação calibra os limites de cada exercício.</small>
+      </div>
+      <div className="err" role="alert">{erro}</div>
+      {msg && <div className="okmsg" role="status">{msg}</div>}
+      {reps.some((rep) => rep.imagem) && (
+        <div className="quadros-reps">
+          {reps.filter((rep) => rep.imagem).map((rep) => (
+            <figure key={rep.numero}>
+              <img className="quadro" src={rep.imagem} alt={`Esqueleto no fundo da ${rep.numero}ª repetição`} />
+              <figcaption>{rep.numero}ª repetição · {rep.momento}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
+const graus = (v) => (v == null ? "—" : `${Math.round(v)}°`);
+
+/** Concordância entre o sistema e os instrutores e o limite sugerido para cada regra. */
+function Calibracao() {
+  const [rel, setRel] = useState(null);
+  const [erro, setErro] = useState("");
+  const abrir = () => api.get("/postura/calibracao").then((r) => setRel(r.data)).catch((e) => setErro(mensagemErro(e)));
+
+  return (
+    <section className="card" style={{ marginTop: 14 }}>
+      <div className="card-topo">
+        <h3 style={{ margin: 0 }}>Calibração das regras</h3>
+        <button className="btn-sec" type="button" onClick={abrir}>{rel ? "Atualizar" : "Ver calibração"}</button>
+      </div>
+      <div className="err" role="alert">{erro}</div>
+      {rel && (rel.criterios.length === 0 ? (
+        <p className="hint">Ainda não há repetições avaliadas. Avalie as repetições das análises ("Sua avaliação").</p>
+      ) : (
+        <>
+          <p className="hint">{rel.repeticoes_avaliadas} repetição(ões) avaliadas · o sistema concorda com os instrutores
+            em {pct(rel.concordancia)} delas. Sugestão só com pelo menos {rel.min_por_grupo} repetições com o erro e
+            {" "}{rel.min_por_grupo} corretas.</p>
+          <div className="tablewrap">
+            <table className="t">
+              <thead><tr><th>Movimento</th><th>Critério</th><th>Com o erro</th><th>Corretas</th><th>Limite atual</th>
+                <th>Acerto</th><th>Limite sugerido</th><th>Acerto</th></tr></thead>
+              <tbody>
+                {rel.criterios.map((l) => (
+                  <tr key={`${l.movimento}-${l.criterio}`}>
+                    <td>{l.movimento}</td><td>{l.criterio}</td><td>{l.com_erro}</td><td>{l.corretas}</td>
+                    <td>{graus(l.limite_atual)}</td><td>{pct(l.acerto_atual)}</td>
+                    <td>{graus(l.limite_sugerido)}</td><td>{pct(l.acerto_sugerido)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ))}
     </section>
   );
 }

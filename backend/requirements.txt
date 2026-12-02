@@ -1,4 +1,5 @@
-fastapi==0.115.*
+fastapi==0.163.*
+starlette>=1.3.1  # S4: 0.46.x tem 14 vulnerabilidades conhecidas (pip-audit)
 uvicorn[standard]==0.32.*
 sqlalchemy==2.0.*
 psycopg2-binary==2.9.*
@@ -10,5 +11,9 @@ numpy
 torch
 tzdata
 torchvision
-opencv-python-headless
+# MediaPipe exige o opencv-contrib-python; ele e o opencv-python-headless instalam o mesmo módulo cv2 e não podem
+# ficar juntos no mesmo ambiente (um sobrescreve o outro)
+opencv-contrib-python
+mediapipe>=1.2  # análise de postura (modelo padrão): pose 3D, rápido em CPU
 python-multipart
+pillow>=13  # foto do perfil: validar, recortar e regravar a imagem

@@ -33,6 +33,18 @@ a{color:var(--acc)}
 .okmsg{color:var(--ok);font-size:14px;margin-top:8px}
 .aviso{background:var(--panel);border:1px solid var(--warn);border-left:3px solid var(--warn);
   color:var(--warn);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:14px;font-size:14px}
+.aviso-vencimento{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.aviso-vencimento strong{color:var(--warn)}
+.aviso-vencimento .btn-sec{flex-shrink:0}
+.historico-link{display:block;margin-top:6px;font-size:12px;font-weight:600}
+.dicas-gravacao{margin-top:12px;font-size:13px;color:var(--mute)}
+.dicas-gravacao strong{color:var(--ink);font-size:13px}
+.dicas-gravacao ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+.dicas-gravacao b{color:var(--ink)}
+.problema-rep{color:var(--warn);font-size:13px}
+.quadros-reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.quadros-reps figure{margin:0}
+.quadros-reps figcaption{color:var(--mute);font-size:12px;margin-top:4px}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0}
 .linkbtn:hover{text-decoration:underline}
 .down{color:var(--risk)}
@@ -77,10 +89,12 @@ label.check input,label.inline input{min-height:0}
 .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;align-items:end}
 
 /* ---------- app shell ---------- */
-.app{display:grid;grid-template-columns:var(--sidebar) 1fr;height:100vh;overflow:hidden}
+/* 100dvh = altura VISÍVEL da tela: no celular, 100vh inclui a área atrás das barras do navegador e o rodapé
+   do menu (perfil e Sair) ficava escondido. O 100vh antes fica de reserva para navegadores antigos. */
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;height:100vh;height:100dvh;overflow:hidden}
 aside{background:var(--panel-3);border-right:1px solid var(--line);padding:22px 16px;
-  display:flex;flex-direction:column;gap:6px;height:100vh;overflow:hidden}
-main{padding:28px clamp(16px,3vw,44px);min-width:0;height:100vh;overflow-y:auto}
+  display:flex;flex-direction:column;gap:6px;height:100vh;height:100dvh;overflow:hidden}
+main{padding:28px clamp(16px,3vw,44px);min-width:0;height:100vh;height:100dvh;overflow-y:auto}
 
 /* logo */
 .logo{display:inline-flex;align-items:center}
@@ -118,6 +132,28 @@ nav{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overfl
 .who small{display:block;color:var(--mute);font-size:12px;text-transform:capitalize}
 .who .sair{flex:0 0 auto;background:none;border:0;color:var(--mute);cursor:pointer;padding:6px;border-radius:8px}
 .who .sair:hover{color:var(--risk);background:rgba(255,255,255,.04)}
+/* card do usuário no rodapé do menu: clicar abre "Meu perfil" */
+.who-perfil{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;
+  color:inherit;text-align:left;cursor:pointer;border-radius:8px;text-transform:none;letter-spacing:0}
+.who-perfil:hover strong{color:var(--acc)}
+.who-perfil:focus-visible{outline:2px solid var(--acc);outline-offset:4px}
+.who.ativo{border-color:var(--acc)}
+img.avatar{object-fit:cover;background:var(--panel-2)}
+
+/* tela "Meu perfil" */
+.perfil-topo{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.avatar-grande{flex:0 0 112px;width:112px;height:112px;border-radius:50%;background:var(--acc);color:var(--acc-ink);
+  display:grid;place-items:center;font-weight:800;font-size:38px;object-fit:cover;border:3px solid var(--line-2)}
+.perfil-info{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;flex:1}
+.perfil-info>strong{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.perfil-info>small{color:var(--mute);overflow-wrap:anywhere}
+.perfil-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.perfil-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.perfil-grid{align-items:start}
+.perfil-atual{font-weight:700;margin:0 0 12px;overflow-wrap:anywhere}
+.form-col{display:grid;gap:12px;margin-bottom:8px}
+.dica{display:block;color:var(--mute);font-size:12px;margin-top:8px}
+input[readonly]{opacity:.65;cursor:not-allowed}
 
 /* mobile menu trigger + backdrop */
 .menu-btn{display:none;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
@@ -148,7 +184,7 @@ nav{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overfl
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 
 /* ---------- KPIs ---------- */
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;position:relative}
 .kpi::before{content:"";position:absolute;top:20px;left:20px;width:28px;height:4px;background:var(--acc);border-radius:2px}
 .kpi small{display:block;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.08em;
@@ -312,16 +348,17 @@ ul.risk small{color:var(--mute);grid-column:1}
 img.quadro{display:block;width:100%;max-width:480px;border-radius:var(--radius);border:1px solid var(--line)}
 
 /* ---------- aulas & agenda (calendário) ---------- */
-.agenda{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);min-width:720px}
-.agenda-head{display:grid;grid-template-columns:56px repeat(6,1fr)}
+.agenda{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);min-width:840px}
+.agenda-head{display:grid;grid-template-columns:56px repeat(7,1fr)}
 .agenda-head .dia{padding:14px 10px;text-align:center;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
 .agenda-head .dia:first-child{border-left:0}
 .agenda-head .dia small{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--mute);font-weight:600}
 .agenda-head .dia strong{font-size:20px;font-weight:800;margin-top:2px;display:block}
 .agenda-head .dia.hoje small,.agenda-head .dia.hoje strong{color:var(--acc)}
-.agenda-body{display:grid;grid-template-columns:56px repeat(6,1fr)}
+.agenda-body{display:grid;grid-template-columns:56px repeat(7,1fr)}
+/* linha a cada 2 horas: 120 min x 1,4 px (PX_POR_MINUTO em src/agenda.js) = 168 px */
 .agenda-col{position:relative;min-height:900px;border-left:1px solid var(--line);
-  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 119px,var(--line) 119px,var(--line) 120px)}
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 167px,var(--line) 167px,var(--line) 168px)}
 .agenda-times{position:relative;min-height:900px}
 .agenda-times span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;color:var(--mute-2)}
 .agenda-evt{position:absolute;left:5px;right:5px;border-radius:6px;padding:8px 10px;overflow:hidden;
@@ -335,6 +372,10 @@ img.quadro{display:block;width:100%;max-width:480px;border-radius:var(--radius);
 .agenda-evt.lotada{border-left-color:var(--risk)}
 .agenda-evt .lot{font-size:11px;font-weight:700;margin-top:2px}
 .agenda-evt.destaque .lot{color:var(--acc-ink)}
+/* aula curta (menos de ~55 min): só horário, lotação e nome; o resto fica no title e no modal */
+.agenda-evt.compacto{padding:4px 8px}
+.agenda-evt.compacto .nome{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agenda-evt .prof,.agenda-evt .hora{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* modal */
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:grid;place-items:center;padding:20px}
@@ -442,7 +483,9 @@ table.t tbody tr td{transition:background .15s}
 @media(max-width:900px){
   .app{grid-template-columns:1fr}
   aside{position:fixed;inset:0 auto 0 0;width:min(78vw,300px);z-index:6;transform:translateX(-100%);
-    transition:transform .2s}
+    transition:transform .2s;
+    /* em telas baixas o menu rola em vez de cortar o perfil; a margem respeita a barra de gestos */
+    overflow-y:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))}
   aside.open{transform:none}
   .menu-btn{display:inline-flex}
   .backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5}
@@ -452,6 +495,8 @@ table.t tbody tr td{transition:background .15s}
 }
 @media(max-width:560px){
   main{padding:18px 16px}
+  .perfil-topo{flex-direction:column;align-items:center;text-align:center}
+  .perfil-info{align-items:center}
   .title-xl{font-size:28px}
   .kpi strong{font-size:26px}
   .card{padding:16px}

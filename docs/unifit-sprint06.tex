@@ -1,0 +1,543 @@
+% =============================================================
+%  Documentação de Sprint — UniFit — Sprint 06
+%  "Aprimoramento do sistema"
+%  Compilar com pdflatex (2x para o sumário). Funciona no Overleaf.
+%  Evidências: coloque os prints em imagens/sprint06/ (ou em imagens/)
+%  com os nomes indicados em cada \evidencia{...}; enquanto faltarem,
+%  aparece uma caixa cinza no lugar. No PDF final, una as Sprints
+%  anteriores antes deste documento (exigência do Teams).
+% =============================================================
+\documentclass[11pt,a4paper,final]{article}
+
+% ---------- Idioma e codificação ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ---------- Tabelas, cores, símbolos ----------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xltabular}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,backgrounds}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small]{caption}
+\graphicspath{{imagens/}{imagens/sprint06/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Paleta ----------
+\definecolor{azul}{HTML}{2B50AA}
+\definecolor{cinza}{HTML}{F2F2F2}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{codbg}{HTML}{F6F8FA}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small UniFit — Documentação de Sprint}
+\rhead{\small Sprint 06}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Comandos auxiliares ----------
+\newcommand{\ok}{\textcolor{verde}{\ding{51}}}
+\newcommand{\nao}{---}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\preencher}[1]{\textit{\textcolor{gray}{#1}}}
+\renewcommand{\arraystretch}{1.25}
+
+% tamanho máximo dos prints: cabem na largura do texto e ocupam no máximo ~1/3 da página
+\newlength{\evidW}\newlength{\evidH}
+\AtBeginDocument{\setlength{\evidW}{0.82\textwidth}\setlength{\evidH}{0.32\textheight}}
+\setlength{\fboxsep}{1pt}
+\captionsetup{font=small,skip=4pt}
+
+% \evidencia{arquivo}{legenda}{rótulo}: usa o print se existir; senão mostra caixa de aviso
+\newcommand{\evidencia}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{imagens/sprint06/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/sprint06/#1}}%
+    }{\IfFileExists{imagens/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/#1}}%
+    }{%
+      \fcolorbox{gray!60}{cinza}{\parbox[c][2.4cm][c]{0.8\textwidth}{\centering
+        \preencher{Inserir print: \texttt{imagens/sprint06/\detokenize{#1}}}}}%
+    }}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codbg},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {º}{{\textordmasculine}}1
+}
+
+% =============================================================
+\begin{document}
+
+% ---------- Capa ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries\color{azul} UniFit\par}
+  \vspace{0.6cm}
+  {\LARGE Documentação de Sprint\par}
+  \vspace{0.3cm}
+  {\Large Sprint 06 --- Aprimoramento do sistema\par}
+  \vspace{1.2cm}
+  {\large Sistema de gestão de academia com previsão de evasão\\
+  e análise de postura por vídeo\par}
+  \vspace{0.8cm}
+  {\small\textbf{Stack:} React + Vite $\cdot$ FastAPI $\cdot$ PostgreSQL (Supabase) $\cdot$ PyTorch\par}
+  \vfill
+  \begin{tabular}{>{\bfseries}l l}
+    \toprule
+    Instituição / Curso & \textbf{UNINASSAU - RECIFE / CIEN. DA COMPUTAÇÃO} \\
+    Disciplina          & \textbf{FABRICA DE SOFTWARE} \\
+    Grupo               & \preencher{Nº do grupo} --- \textbf{UniFit} \\
+    Equipe              & \textbf{Lucas Lourenço, Amhos Cezar, Carlos Guilherme, Vitor Lima} \\
+    Scrum Master        & \preencher{Nome do líder} \\
+    Entrega             & \textbf{Sprint 06 --- data-limite: 17/10} \\
+    Repositório         & \cod{github.com/Lour3nco/unifit} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+% =============================================================
+\section{Escopo da Sprint}
+
+A Sprint 06 aprimora o UniFit com base na versão \textbf{V1.0.1} publicada no GitHub (commit \cod{cb1576d}):
+o \textbf{terceiro módulo, Aulas \& Agenda}, a integração dele com os módulos de gestão (Sprint 04) e de
+treinos (Sprint 05) por uma regra única de acesso, uma nova interface e ajustes de navegação.
+
+\subsection{Checklist das entregas obrigatórias}
+
+\begin{xltabular}{\textwidth}{l Y R{4.4cm} c}
+  \toprule
+  \textbf{\#} & \textbf{Entrega} & \textbf{Onde está} & \textbf{Status} \\
+  \midrule
+  \endhead
+  1 & Terceiro módulo implementado     & Seção~\ref{sec:modulo}      & \ok{} (com pendências) \\
+  2 & Integração entre módulos         & Seção~\ref{sec:integracao}  & \ok \\
+  3 & Melhorias na interface           & Seção~\ref{sec:interface}   & \ok \\
+  4 & Ajustes de navegação             & Seção~\ref{sec:navegacao}   & \ok{} (com pendências) \\
+  \bottomrule
+\end{xltabular}
+
+% =============================================================
+\section{Terceiro módulo: Aulas \& Agenda}\label{sec:modulo}
+
+O módulo controla a grade semanal de aulas coletivas, as reservas de vaga, a presença e os indicadores de
+frequência.
+
+\subsection{Funcionalidades}
+
+\begin{xltabular}{\textwidth}{R{3.6cm} Y R{3.2cm}}
+  \toprule
+  \textbf{Funcionalidade} & \textbf{Descrição} & \textbf{Perfil} \\
+  \midrule
+  \endhead
+  Grade semanal & Agenda de segunda a sábado, por horário, com instrutor; a lotação aparece ao abrir a aula. Navegação entre semanas e botão \emph{Hoje}. & Todos \\
+  Nova aula & Nome, instrutor, dia da semana, início, término e capacidade. A escolha do instrutor aparece para o administrador. & Adm., recepção, instrutor \\
+  Reserva de vaga & O aluno reserva e cancela pelo app; a equipe reserva em nome de um aluno. & Aluno e equipe \\
+  Presença & Check-in do aluno no dia da aula; a equipe marca a chamada na lista de reservados. & Aluno e equipe \\
+  Performance & Aulas ativas, reservas, presenças, taxa de presença, lotação por aula e por instrutor. & Equipe \\
+  Minha frequência & Reservas, presenças, assiduidade, próximas aulas e histórico. & Aluno \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Endpoints}
+
+\begin{xltabular}{\textwidth}{l l Y}
+  \toprule
+  \textbf{Método} & \textbf{Rota} & \textbf{Função} \\
+  \midrule
+  \endhead
+  GET    & \cod{/aulas/semana}            & Grade da semana (equipe) \\
+  GET    & \cod{/aulas/performance}       & Indicadores das aulas \\
+  GET    & \cod{/aulas}                   & Lista as definições de aula \\
+  POST   & \cod{/aulas}                   & Cria aula \\
+  PUT    & \cod{/aulas/\{id\}}            & Altera aula \\
+  PATCH  & \cod{/aulas/\{id\}}            & Arquiva ou reativa \\
+  GET    & \cod{/aulas/\{id\}/reservas}   & Lista de reservados em uma data \\
+  POST   & \cod{/aulas/\{id\}/reservas}   & Equipe reserva para um aluno \\
+  DELETE & \cod{/reservas/\{id\}}         & Equipe cancela reserva \\
+  PATCH  & \cod{/reservas/\{id\}}         & Equipe marca ou desmarca presença \\
+  GET    & \cod{/meu/aulas/semana}        & Grade com as reservas do aluno \\
+  GET    & \cod{/meu/aulas/frequencia}    & Frequência do aluno \\
+  POST   & \cod{/meu/aulas/\{id\}/reservar} & Aluno reserva vaga \\
+  DELETE & \cod{/meu/reservas/\{id\}}     & Aluno cancela a própria reserva \\
+  POST   & \cod{/meu/reservas/\{id\}/checkin} & Aluno confirma presença \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Banco de dados}
+
+A migração \cod{008\_aulas.sql} (idempotente) cria duas tabelas:
+
+\begin{xltabular}{\textwidth}{l Y}
+  \toprule
+  \textbf{Tabela} & \textbf{Papel e restrições} \\
+  \midrule
+  \endhead
+  \cod{aulas} & Aula recorrente: nome, instrutor, dia (0 a 6), horários, capacidade e \cod{ativo}. \cod{CHECK} para dia, capacidade $>0$ e término depois do início. Instrutor apagado vira nulo. \\
+  \cod{aula\_reservas} & Reserva de um aluno para uma aula em uma data, com \cod{presente} e \cod{presenca\_em}. Única por (aula, aluno, data); apagada junto com a aula ou o aluno. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Regras de negócio}
+
+\begin{xltabular}{\textwidth}{l Y}
+  \toprule
+  \textbf{Regra} & \textbf{Descrição} \\
+  \midrule
+  \endhead
+  RN-A1 & Reservar exige plano valendo (matrícula ativa e dentro do período). \\
+  RN-A2 & Pelo app, mensalidade em atraso ou a mensalidade atual cancelada bloqueiam; pela equipe, a reserva passa com aviso. \\
+  RN-A3 & Não se reserva aula em data passada nem em dia da semana diferente do da aula. \\
+  RN-A4 & A capacidade não pode ser excedida (``Aula lotada.''). \\
+  RN-A5 & Um aluno tem no máximo uma reserva por aula e data. \\
+  RN-A6 & Não há presença antes do dia da aula; o aluno só faz check-in no próprio dia. \\
+  RN-A7 & O aluno não cancela reserva com presença nem de aula que já passou; a equipe pode corrigir. \\
+  RN-A8 & Aula arquivada sai da grade e não aceita novas reservas. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Pendências do módulo}
+
+Identificadas na revisão do código e na execução da V1.0.1:
+
+\begin{itemize}
+  \item \textbf{Cartões da grade cortados:} em aulas de uma hora, o nome do instrutor aparece pela metade e a
+        lotação fica escondida.
+  \item \textbf{Mês do cabeçalho:} na semana de 30/11 a 05/12, o título mostra ``30--5 nov''.
+  \item \textbf{``Editar aula'' não edita:} a tela envia apenas o número da aula ao formulário
+        (\cod{Aulas.jsx}), que espera o objeto completo. O formulário abre como \emph{Nova aula}; salvar cria
+        outra aula, e o botão \emph{Arquivar} não aparece. A API de edição e arquivamento existe
+        (\cod{PUT} e \cod{PATCH}). \textbf{Correção prevista:} passar os dados da aula selecionada ao formulário.
+  \item \textbf{Aulas de domingo não aparecem:} o formulário permite cadastrar domingo, mas a grade mostra
+        somente de segunda a sábado.
+  \item O Dashboard e os Relatórios ainda não usam os dados de reservas; os indicadores de aulas ficam na
+        aba \emph{Performance} do módulo.
+\end{itemize}
+
+\subsection{Evidências em funcionamento}
+
+\evidencia{s06_aulas_grade.png}{Aulas \& Agenda: grade semanal (equipe).}{fig:grade}
+\evidencia{s06_aulas_nova.png}{Cadastro de nova aula.}{fig:nova-aula}
+\evidencia{s06_aulas_reservados.png}{Lista de reservados com chamada e reserva para um aluno.}{fig:reservados}
+\evidencia{s06_aulas_performance.png}{Aba Performance: lotação e presença por aula e instrutor.}{fig:performance}
+\evidencia{s06_aluno_reservar.png}{Aluno reservando uma vaga.}{fig:reservar}
+\evidencia{s06_aluno_checkin_aula.png}{Aluno fazendo check-in no dia da aula.}{fig:checkin-aula}
+\evidencia{s06_aluno_frequencia.png}{Minha frequência (aluno).}{fig:frequencia}
+\evidencia{s06_banco_aulas.png}{Tabelas \cod{aulas} e \cod{aula\_reservas} no banco (Supabase), por consulta SQL.}{fig:banco-aulas}
+
+% =============================================================
+\section{Integração entre os módulos}\label{sec:integracao}
+
+\subsection{Regra única de acesso}
+
+A principal integração é a função \cod{exige\_acesso} (\cod{services/academia.py}): ela consulta
+\textbf{matrículas e mensalidades} (módulo de gestão) para decidir o que o aluno pode fazer no check-in, nas
+\textbf{aulas} e nos \textbf{treinos}.
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[font=\small, node distance=8mm and 14mm,
+  caixa/.style={draw=azul, rounded corners=2pt, fill=cinza, align=center, minimum width=3.4cm, minimum height=1cm},
+  seta/.style={-{Stealth}, thick, draw=azul}]
+  \node[caixa] (mat) {Alunos, planos\\e matrículas};
+  \node[caixa, below=of mat] (fin) {Financeiro\\(mensalidades)};
+  \node[caixa, right=of mat, yshift=-9mm] (regra) {Regra única\\\cod{exige\_acesso}};
+  \node[caixa, right=of regra] (aulas) {Aulas \& Agenda};
+  \node[caixa, above=of aulas] (chk) {Check-in na academia};
+  \node[caixa, below=of aulas] (tre) {Registro de treino};
+  \draw[seta] (mat) -- (regra);
+  \draw[seta] (fin) -- (regra);
+  \draw[seta] (regra) -- (aulas);
+  \draw[seta] (regra) -- (chk);
+  \draw[seta] (regra) -- (tre);
+\end{tikzpicture}}
+\end{center}
+
+\begin{xltabular}{\textwidth}{R{4.2cm} Y Y Y Y}
+  \toprule
+  \textbf{Situação do aluno} & \textbf{Check-in (app)} & \textbf{Aulas (app)} & \textbf{Treino (app)} & \textbf{Pela equipe} \\
+  \midrule
+  \endhead
+  Plano valendo, em dia & Libera & Libera & Libera & Libera \\
+  Mensalidade em atraso ou atual cancelada & Bloqueia & Bloqueia & Libera & Libera com aviso \\
+  Sem plano, vencido, trancado ou cancelado & Bloqueia & Bloqueia & Bloqueia & Bloqueia \\
+  \bottomrule
+\end{xltabular}
+
+``Pela equipe'' vale para o check-in no balcão e para a reserva de aula em nome do aluno. Mensalidade que o
+aluno já informou ter pago (aguardando a recepção) não conta como atraso.
+
+\subsection{Fluxos de integração}
+
+\textbf{Fluxo 1 --- do cadastro ao pagamento:} o aluno cria a conta $\rightarrow$ no primeiro acesso escolhe o
+plano $\rightarrow$ o sistema gera matrícula e cobrança $\rightarrow$ o aluno abre \emph{Pagamentos} pelo menu e
+informa o pagamento $\rightarrow$ a recepção confirma no \emph{Financeiro}.
+
+\evidencia{s06_int_escolher_plano.png}{Primeiro acesso: escolha do plano.}{fig:int-plano}
+\evidencia{s06_int_pagamento_informado.png}{Pagamentos: aluno informa o pagamento da primeira mensalidade.}{fig:int-informa}
+\evidencia{s06_int_financeiro_confirma.png}{Financeiro: recepção confirma o pagamento informado.}{fig:int-confirma}
+
+\textbf{Fluxo 2 --- do financeiro às aulas:} a mensalidade atrasa ou é cancelada $\rightarrow$ o aluno é
+recusado ao reservar aula $\rightarrow$ a recepção regulariza (baixa, ou \emph{Reabrir} seguido de baixa)
+$\rightarrow$ o aluno volta a reservar. Reabrir uma mensalidade vencida a deixa atrasada e mantém o bloqueio
+até o pagamento.
+
+\evidencia{s06_int_bloqueio_aula.png}{Aluno em atraso impedido de reservar aula.}{fig:int-bloqueio}
+\evidencia{s06_int_reabrir.png}{Financeiro: ação \emph{Reabrir} em mensalidade paga ou cancelada.}{fig:int-reabrir}
+\evidencia{s06_int_liberado.png}{Após a regularização, a reserva é aceita.}{fig:int-liberado}
+
+\textbf{Fluxo 3 --- da equipe ao aluno:} o instrutor cadastrado em \emph{Usuários} é vinculado à aula; a
+equipe busca o aluno cadastrado no módulo de gestão e reserva a vaga; se houver atraso, a tela mostra o aviso.
+
+\evidencia{s06_int_aviso_equipe.png}{Reserva pela equipe com aviso de mensalidade em atraso.}{fig:int-aviso}
+
+% =============================================================
+\section{Melhorias na interface}\label{sec:interface}
+
+\begin{xltabular}{\textwidth}{R{3.6cm} Y}
+  \toprule
+  \textbf{Área} & \textbf{Melhoria em relação à V1.0.0} \\
+  \midrule
+  \endhead
+  Identidade visual & Tema escuro com destaque verde-limão, cores de situação (ok, atenção, risco) definidas como variáveis, logotipo, favicon e ícones de aplicativo. \\
+  Cabeçalhos & Padrão único (\cod{PageHeader}): rótulo da área, título e ações à direita. \\
+  Menu lateral & Ícones por módulo, item atual destacado, nome, iniciais e perfil do usuário e botão de sair. \\
+  Login e cadastro & Painel de apresentação ao lado do formulário e link \emph{Esqueci a senha}. \\
+  Dashboard & Saudação com o nome, atalhos, mensagem para lista de risco vazia e gráfico sem casas decimais. \\
+  Alunos & Filtros (todos, ativos, pendentes, inativos), paginação de 8 itens, avatar com iniciais e exportação CSV. \\
+  Planos & Planos em cartões, com preço, duração e situação. \\
+  Financeiro e Pagamentos & Botão \emph{Reabrir}, confirmações que explicam a consequência e aviso ao aluno com mensalidade cancelada. \\
+  Acessibilidade e telas pequenas & Contorno de foco visível, ajustes para telas até 1000 e 900 px e respeito à preferência de menos animações. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Antes e depois}
+
+\evidencia{s06_antes_login.png}{Login na V1.0.0.}{fig:antes-login}
+\evidencia{s06_depois_login.png}{Login na V1.0.1.}{fig:depois-login}
+\evidencia{s06_antes_dashboard.png}{Dashboard na V1.0.0.}{fig:antes-dash}
+\evidencia{s06_depois_dashboard.png}{Dashboard na V1.0.1.}{fig:depois-dash}
+\evidencia{s06_antes_alunos.png}{Alunos na V1.0.0.}{fig:antes-alunos}
+\evidencia{s06_depois_alunos.png}{Alunos na V1.0.1: filtros, paginação e exportação.}{fig:depois-alunos}
+\evidencia{s06_depois_planos.png}{Planos em cartões na V1.0.1.}{fig:depois-planos}
+
+\preencher{Relacione aqui quais melhorias atenderam observações das orientações.}
+
+% =============================================================
+\section{Ajustes de navegação}\label{sec:navegacao}
+
+A V1.0.0 já tinha endereço por tela, menu por perfil, redirecionamento de rotas não permitidas e retorno à
+tela de origem após o login. Esse comportamento foi mantido, com os ajustes abaixo.
+
+\begin{xltabular}{\textwidth}{R{4.4cm} Y}
+  \toprule
+  \textbf{Ajuste} & \textbf{Como funciona} \\
+  \midrule
+  \endhead
+  Nova rota \cod{/aulas} & Item \emph{Aulas \& Agenda} no menu dos quatro perfis; a mesma rota mostra a visão da equipe ou do aluno. \\
+  Recuperação de senha & Rotas \cod{/esqueci-senha} e \cod{/redefinir-senha}; o link recebido abre a tela mesmo com alguém logado no navegador. \\
+  Primeiro acesso do aluno & Aluno sem plano ativo vê a tela de escolha de plano, com a opção de sair. \\
+  Cadastro mais curto & A escolha do plano saiu do formulário de cadastro e passou para o primeiro acesso. \\
+  Atalhos do Dashboard & Botão \emph{Novo aluno} e campo de busca levam à tela \emph{Alunos}. \\
+  Abas e semanas & Em Aulas, alternância entre Agenda e Performance e avanço ou retorno de semana. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Telas por perfil}
+
+\begin{xltabular}{\textwidth}{R{3cm} Y}
+  \toprule
+  \textbf{Perfil} & \textbf{Telas do menu} \\
+  \midrule
+  \endhead
+  Administrador & Dashboard, Alunos, Planos e matrículas, Aulas \& Agenda, Financeiro, Check-in, Treinos, Análise de postura, Relatórios, Usuários \\
+  Recepção      & Dashboard, Alunos, Planos e matrículas, Aulas \& Agenda, Financeiro, Check-in \\
+  Instrutor     & Dashboard, Alunos, Aulas \& Agenda, Treinos, Análise de postura \\
+  Aluno         & Meus dados, Pagamentos, Aulas \& Agenda, Check-in, Treinos \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Problemas de navegação pendentes}
+
+\begin{itemize}
+  \item \textbf{Redirecionamento após escolher o plano:} o código prevê abrir \emph{Pagamentos} com a mensalidade
+        pronta para pagamento, mas, no teste feito logo após o cadastro, o aluno terminou em \emph{Meus dados}.
+  \item A busca do Dashboard abre a tela \emph{Alunos}, mas \textbf{não leva o texto digitado} (e o campo cita
+        planos, que não são pesquisados).
+  \item O botão \emph{Novo aluno} do Dashboard abre a lista, sem abrir o formulário.
+  \item Aluno com plano vencido ou trancado é direcionado à escolha de plano e \textbf{não alcança
+        \emph{Pagamentos} pela interface}, embora a API permita o acesso para regularização.
+  \item A opção \emph{Manter conectado} do login não altera o comportamento.
+\end{itemize}
+
+\evidencia{s06_nav_menu_aluno.png}{Menu do aluno com Aulas \& Agenda.}{fig:menu-aluno}
+\evidencia{s06_nav_menu_equipe.png}{Menu da equipe com ícones e item atual destacado.}{fig:menu-equipe}
+\evidencia{s06_nav_esqueci.png}{Recuperação de senha a partir do login.}{fig:nav-esqueci}
+\evidencia{s06_nav_celular.png}{Menu em tela pequena.}{fig:nav-celular}
+
+% =============================================================
+\section{Ajustes de planejamento, arquitetura e modelagem}
+
+\begin{xltabular}{\textwidth}{R{4.2cm} Y}
+  \toprule
+  \textbf{Ajuste} & \textbf{Justificativa} \\
+  \midrule
+  \endhead
+  Regra de acesso centralizada no backend & Cada tela tinha a própria regra, e parte do bloqueio existia só no frontend. \\
+  Treino liberado com atraso & A recepção pode liberar o inadimplente no balcão, então ele precisa ver e registrar a ficha. \\
+  Plano opcional no cadastro & Encurta o formulário; o aluno escolhe o plano no primeiro acesso. \\
+  Migração \cod{008\_aulas.sql} & Tabelas do módulo de aulas. \\
+  Migração \cod{009\_\allowbreak recuperacao\_\allowbreak senha.sql} & Tabela de tokens de redefinição de senha (só o hash é gravado). \\
+  \bottomrule
+\end{xltabular}
+
+\textbf{Recuperação de senha:} o link vale 30 minutos e uma única vez, a resposta não revela quais contas
+existem e há limite de pedidos. O envio por e-mail depende de SMTP e o SMS, do Twilio; sem essa configuração,
+o link aparece apenas no registro (log) do backend.
+
+\preencher{Registre outros ajustes de planejamento decididos pela equipe.}
+
+% =============================================================
+\section{Testes}\label{sec:testes}
+
+A V1.0.1 tem 114 casos de teste automatizados definidos em \cod{backend/tests} (na V1.0.0 eram 53), contando
+as variações parametrizadas:
+
+\begin{center}
+\begin{tabular}{l r l}
+  \toprule
+  \textbf{Arquivo} & \textbf{Casos} & \textbf{Assunto} \\
+  \midrule
+  \cod{test\_auth.py}               & 10 & Login e cadastro \\
+  \cod{test\_permissoes.py}         & 26 & Acesso por perfil \\
+  \cod{test\_regras.py}             & 20 & Matrículas, pagamentos e check-in \\
+  \cod{test\_qa\_acesso.py}         & 39 & QA: acesso, aulas, treinos e login \\
+  \cod{test\_recuperacao\_senha.py} & 19 & Recuperação de senha \\
+  \midrule
+  \textbf{Total} & \textbf{114} & \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Resultado:} em 30/11/2026, a suíte (\cod{python -m pytest}) terminou com \textbf{114 testes aprovados} e
+nenhuma falha (2 avisos de bibliotecas e de tamanho de chave de teste), em um schema temporário do PostgreSQL.
+
+\evidencia{s06_testes_pytest.png}{Execução da suíte de testes da V1.0.1.}{fig:pytest6}
+
+\subsection{Rodada de testes de qualidade (QA)}
+
+A V1.0.1 registra uma rodada de QA interna (\cod{docs/correcoes-qa.md}), com testes
+automatizados em \cod{backend/tests/\allowbreak test\_\allowbreak qa\_acesso.py}:
+
+\begin{xltabular}{\textwidth}{c Y Y}
+  \toprule
+  \textbf{Bug} & \textbf{Problema} & \textbf{Correção} \\
+  \midrule
+  \endhead
+  B1--B4 & Aluno inadimplente, sem plano, com plano vencido ou trancado conseguia reservar aula & Reserva e check-in de aula usam a regra única \cod{exige\_acesso} \\
+  B5  & Reserva de aula em data passada era aceita & Recusada com ``Esta aula já aconteceu.'' \\
+  B6  & Presença podia ser marcada antes do dia da aula & Aluno só no dia; equipe também em aulas passadas \\
+  B7  & Aluno cancelava reserva com presença, apagando o histórico & Recusado (409) para presença confirmada ou aula passada \\
+  B8  & Treino podia ser registrado com data futura & Validação em \cod{SessaoIn} (422) \\
+  B9  & Bloqueio de aluno sem plano existia só no frontend & Checagem no backend em reserva, check-in e registro de treino \\
+  B10 & Tempo de resposta do login revelava e-mails cadastrados & Comparação com hash fictício quando o e-mail não existe \\
+  B11 & Reservas simultâneas podiam estourar a capacidade & Trava da linha da aula (\cod{SELECT ... FOR UPDATE}) \\
+  B12 & Frequência de aulas errava o dia à noite (UTC) & Uso da data no fuso da academia \\
+  B13 & Mensalidade atual cancelada ainda liberava o acesso & Passa a contar como pendência; criada a ação \emph{Reabrir} \\
+  \bottomrule
+\end{xltabular}
+
+B11 é coberto apenas indiretamente (concorrência real não é reproduzida em teste) e B12 não tem teste
+automático. O limite de tentativas de login continua \textbf{em memória}: zera ao reiniciar o servidor.
+
+% =============================================================
+\section{Repositório GitHub}\label{sec:repo}
+
+Repositório: \url{https://github.com/Lour3nco/unifit} (branch \cod{main}).
+
+\begin{center}
+\small
+\begin{tabular}{l l l l}
+  \toprule
+  \textbf{Commit} & \textbf{Data} & \textbf{Autor} & \textbf{Mensagem} \\
+  \midrule
+  \cod{5cc30cb} & 14/10/2026 & Lour3nco & Versão 1.0 \\
+  \cod{e71829d} & 15/10/2026 & Lour3nco & Atualização do repositório \\
+  \cod{47bf9af} & 20/10/2026 & Lucas Lourenço & Update README.md \\
+  \cod{f261af7} & 20/10/2026 & Lour3nco & UniFit V1.0.0 \\
+  \cod{cb1576d} & 16/11/2026 & Lour3nco & Versão V1.0.1 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\evidencia{s06_github_commits.png}{Histórico de commits atualizado no GitHub.}{fig:github6}
+
+% =============================================================
+\section{Dificuldades encontradas e próximos passos}\label{sec:proximos}
+
+\subsection{Dificuldades}
+
+\begin{itemize}
+  \item \textbf{Regras de acesso diferentes entre telas:} reunidas em uma única função no backend.
+  \item \textbf{Concorrência nas reservas:} a última vaga exigiu travar a linha da aula durante a gravação.
+  \item \textbf{Datas e fuso horário:} ``hoje'' precisa considerar o fuso da academia.
+  \item \textbf{Mensalidade cancelada:} não era atraso e, por isso, liberava o acesso sem pagamento.
+  \item \preencher{Acrescente as dificuldades reais da equipe (organização, prazos, ferramentas).}
+\end{itemize}
+
+\subsection{Próximos passos}
+
+\begin{enumerate}
+  \item Corrigir a edição de aulas e a exibição das aulas de domingo, com teste.
+  \item Corrigir o redirecionamento após a escolha do plano, os cartões cortados e o mês do cabeçalho da grade.
+  \item Levar o texto da busca do Dashboard para a tela Alunos e abrir o formulário pelo atalho.
+  \item Permitir que o aluno com plano vencido ou trancado acesse \emph{Pagamentos}.
+  \item Implementar ou remover a opção \emph{Manter conectado}.
+  \item Mover o limite de tentativas de login para um armazenamento persistente e registrar quem reabriu mensalidades.
+  \item Incluir os dados de aulas no Dashboard e nos Relatórios.
+  \item Organizar os commits por funcionalidade, com mensagens descritivas.
+\end{enumerate}
+
+\vfill
+\begin{center}\small\itshape
+ UniFit --- Sprint 06.
+\end{center}
+
+\end{document}

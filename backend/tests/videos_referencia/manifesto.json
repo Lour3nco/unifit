@@ -1,0 +1,24 @@
+{
+  "sobre": "Vídeos de referência da análise de postura e o resultado esperado de cada um (tests/test_postura_videos.py). Os vídeos não ficam no repositório: os públicos são baixados com 'python baixar_videos_referencia.py'; os da academia são copiados para esta pasta. Campos de 'esperado' (todos opcionais): repeticoes, movimentos_preparacao, repeticoes_com_problema (lista com os números das repetições que devem ser apontadas), corpo_cortado, filmado_de_frente, rastreamento_estavel, movimento.",
+  "videos": [
+    {
+      "arquivo": "agachamento_demo.webm",
+      "exercicio": "Agachamento livre",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Squat_-_exercise_demonstration_video.webm",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm",
+      "licenca": "CC BY 3.0",
+      "descricao": "Filmado de costas, na diagonal, com os pés fora do quadro: a execução não pode ser julgada.",
+      "esperado": {"movimento": "agachamento / afundo", "corpo_cortado": true, "repeticoes": 2}
+    },
+    {
+      "arquivo": "agachamento_lado.webm",
+      "exercicio": "Agachamento livre",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Kettlebell_Racked_Squats_(side_view).webm",
+      "fonte": "https://commons.wikimedia.org/wiki/File:Kettlebell_Racked_Squats_(side_view).webm",
+      "licenca": "ver a página do arquivo",
+      "descricao": "De lado, em contraluz: 6 agachamentos profundos e corretos; no início e no fim a pessoa pega e solta os kettlebells.",
+      "esperado": {"movimento": "agachamento / afundo", "corpo_cortado": false, "rastreamento_estavel": true,
+                   "repeticoes": 6, "movimentos_preparacao": 2, "repeticoes_com_problema": []}
+    }
+  ]
+}

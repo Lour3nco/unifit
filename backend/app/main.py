@@ -3,15 +3,15 @@ import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .config import CORS_ORIGINS
+from .config import CORS_ORIGINS, DOCS_ATIVO
 from .database import DB_SCHEMA, get_db
-from .routers import (aluno, auth, aulas, chaves, dashboard, financeiro, gestao_alunos, planos, postura, recepcao,
-                      relatorios, treinos, usuarios)
+from .routers import (aluno, auth, aulas, chaves, dashboard, financeiro, gestao_alunos, perfil, planos, postura,
+                      recepcao, relatorios, treinos, usuarios)
 from .services import rotinas
 
 log = logging.getLogger("unifit")
@@ -29,14 +29,36 @@ async def ciclo_de_vida(_app: FastAPI):
     postura.fila.shutdown(wait=False, cancel_futures=True)
 
 
-app = FastAPI(title="UniFit API", lifespan=ciclo_de_vida)
+# S6: com DOCS_ATIVO=false, /docs, /redoc e /openapi.json somem (o mapa completo da API fica fora do ar)
+_docs = {} if DOCS_ATIVO else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="UniFit API", lifespan=ciclo_de_vida, **_docs)
 
-app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["Authorization", "Content-Type", "X-API-Key"])
+
+CABECALHOS_SEGURANCA = {  # S5
+    "X-Content-Type-Options": "nosniff",           # o navegador não "adivinha" o tipo (JSON não vira HTML/script)
+    "X-Frame-Options": "DENY",                      # ninguém embute a API num iframe (clickjacking)
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",                    # dados pessoais/financeiros não ficam em cache de proxy/navegador
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+}
+_PAGINAS_DOCS = ("/docs", "/redoc")  # o Swagger carrega scripts de CDN: a CSP acima o quebraria
+
+
+@app.middleware("http")
+async def cabecalhos_seguranca(request: Request, chamar_proximo):
+    resposta = await chamar_proximo(request)
+    for nome, valor in CABECALHOS_SEGURANCA.items():
+        if nome == "Content-Security-Policy" and request.url.path.startswith(_PAGINAS_DOCS):
+            continue
+        resposta.headers.setdefault(nome, valor)
+    return resposta
 app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(aluno.router)
 app.include_router(dashboard.router)
-for r in (gestao_alunos, planos, financeiro, recepcao, treinos, postura, relatorios, chaves, aulas):
+for r in (gestao_alunos, planos, financeiro, recepcao, treinos, postura, relatorios, chaves, aulas, perfil):
     app.include_router(r.router)
 
 

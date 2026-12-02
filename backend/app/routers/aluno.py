@@ -18,6 +18,8 @@ from ..services.academia import (FORMAS, checkin_aberto, criar_matricula, exige_
 from ..services.alunos import aluno_do_usuario
 from ..services.registros import evolucao_do_aluno, excluir_sessao, registrar_sessao, sessoes_do_aluno
 
+from ..services.perfil import cpf_permitido
+
 router = APIRouter(prefix="/meu", tags=["area do aluno"])
 so_aluno = exige_perfis("aluno")
 
@@ -163,10 +165,11 @@ def _aluno(db: Session, usuario: Usuario) -> dict:
 @router.put("/dados")
 def salvar_dados(dados: DadosAlunoIn, db: Session = Depends(get_db), usuario: Usuario = Depends(so_aluno)):
     aluno = aluno_do_usuario(db, usuario)
+    valores = {**dados.model_dump(), "cpf": cpf_permitido(aluno, dados.cpf)}  # CPF já preenchido não muda
     if aluno is None:  # conta sem cadastro de aluno: cria agora
-        salvar_aluno(db, {"nome": usuario.nome, "email": usuario.email, "usuario_id": usuario.id, **dados.model_dump()})
+        salvar_aluno(db, {"nome": usuario.nome, "email": usuario.email, "usuario_id": usuario.id, **valores})
     else:
-        salvar_aluno(db, dados.model_dump(), aluno["id"])
+        salvar_aluno(db, valores, aluno["id"])
     return jsonable_encoder(_perfil(aluno_do_usuario(db, usuario)))
 
 

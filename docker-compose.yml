@@ -7,8 +7,10 @@ services:
     env_file: .env
     environment:
       # só o nginx fala com o backend (a porta 8000 não é publicada), então dá para confiar no
-      # X-Forwarded-For dele: é o que faz o limite de login contar o IP real de cada usuário
+      # X-Forwarded-For dele: é o que faz o limite de login contar o IP real de cada usuário.
+      # Isso só é seguro porque o nginx SOBRESCREVE o cabeçalho (veja frontend/nginx.conf, S1).
       FORWARDED_ALLOW_IPS: "*"
+      DOCS_ATIVO: "false"   # sem Swagger público em produção
     expose:
       - "8000"
     restart: unless-stopped

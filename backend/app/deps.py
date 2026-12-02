@@ -1,3 +1,5 @@
+import hmac
+
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session
 from .database import get_db
 from .models import Usuario
 from .perfis import normalizar_perfil
-from .security import ler_token
+from .security import ler_token, versao_senha
 from .services.chaves import usuario_por_chave
 
 bearer = HTTPBearer(auto_error=False)
@@ -31,9 +33,14 @@ def usuario_atual(
         dados = ler_token(cred.credentials)
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sessão expirada. Entre novamente.")
-    usuario = db.get(Usuario, int(dados["sub"]))
+    try:
+        usuario = db.get(Usuario, int(dados["sub"]))
+    except (TypeError, ValueError):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sessão inválida. Entre novamente.")
     if not usuario or not usuario.ativo:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuário inválido.")
+    if not hmac.compare_digest(str(dados["sv"]), versao_senha(usuario.senha_hash)):  # senha trocada depois do login
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sua senha foi alterada. Entre novamente.")
     return usuario
 
 

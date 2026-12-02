@@ -1,4 +1,5 @@
-"""Tela "Financeiro": mensalidades de todos os alunos, baixa de pagamento e cancelamento."""
+"""Tela "Financeiro": mensalidades de todos os alunos, baixa de pagamento e cancelamento.
+Toda ação sobre uma mensalidade fica registrada na auditoria (quem fez e quando)."""
 import re
 from typing import Literal
 
@@ -8,9 +9,11 @@ from sqlalchemy import Date, cast, func, select, update
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import exige_perfis
+from ..deps import exige_perfis, usuario_atual
+from ..models import Usuario
 from ..reflexao import tabela
 from ..schemas import BaixaIn
+from ..services import auditoria
 from ..services.academia import EM_ABERTO, FORMAS, hoje, quitar, reabrir_pagamento, recusar_informe, utc
 
 router = APIRouter(prefix="/pagamentos", tags=["financeiro"],
@@ -53,32 +56,43 @@ def listar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", db:
 
 
 @router.post("/{pagamento_id}/baixa")
-def dar_baixa(pagamento_id: int, dados: BaixaIn, db: Session = Depends(get_db)):
+def dar_baixa(pagamento_id: int, dados: BaixaIn, db: Session = Depends(get_db),
+              autor: Usuario = Depends(usuario_atual)):
     """Recebimento no balcão (exemplo: não há integração com banco ou maquininha)."""
+    auditoria.registrar(db, autor, auditoria.PAGAMENTO_BAIXA, pagamento_id, f"Forma: {FORMAS[dados.forma]}")
     quitar(db, pagamento_id, dados.forma)
     return {"mensagem": f"Pagamento recebido via {FORMAS[dados.forma]}."}
 
 
 @router.post("/{pagamento_id}/recusar-informe")
-def recusar(pagamento_id: int, db: Session = Depends(get_db)):
+def recusar(pagamento_id: int, db: Session = Depends(get_db), autor: Usuario = Depends(usuario_atual)):
     """O aluno informou o pagamento, mas ele não foi encontrado: a mensalidade volta a ser cobrança normal."""
+    auditoria.registrar(db, autor, auditoria.PAGAMENTO_RECUSAR_INFORME, pagamento_id)
     recusar_informe(db, pagamento_id)
     return {"mensagem": "Pagamento informado recusado. A mensalidade continua em aberto."}
 
 
 @router.post("/{pagamento_id}/reabrir")
-def reabrir(pagamento_id: int, db: Session = Depends(get_db)):
+def reabrir(pagamento_id: int, db: Session = Depends(get_db), autor: Usuario = Depends(usuario_atual)):
     """Desfaz baixa ou cancelamento feito por engano (recepção e administrador)."""
+    auditoria.registrar(db, autor, auditoria.PAGAMENTO_REABRIR, pagamento_id)
     novo = reabrir_pagamento(db, pagamento_id)
     return {"mensagem": f"Mensalidade reaberta ({'em atraso' if novo == 'atrasado' else 'pendente'})."}
 
 
 @router.post("/{pagamento_id}/cancelar")
-def cancelar(pagamento_id: int, db: Session = Depends(get_db)):
+def cancelar(pagamento_id: int, db: Session = Depends(get_db), autor: Usuario = Depends(usuario_atual)):
     pag = tabela("pagamentos")
+    auditoria.registrar(db, autor, auditoria.PAGAMENTO_CANCELAR, pagamento_id)
     n = db.execute(update(pag).where(pag.c.id == pagamento_id, pag.c.status.in_(EM_ABERTO))
                    .values(status="cancelado")).rowcount
     if not n:
         raise HTTPException(status.HTTP_409_CONFLICT, "Só é possível cancelar mensalidades em aberto.")
     db.commit()
     return {"mensagem": "Mensalidade cancelada."}
+
+
+@router.get("/{pagamento_id}/historico")
+def historico(pagamento_id: int, db: Session = Depends(get_db)):
+    """Quem deu baixa, reabriu, recusou o informe ou cancelou a mensalidade, e quando."""
+    return jsonable_encoder(auditoria.historico_do_pagamento(db, pagamento_id))

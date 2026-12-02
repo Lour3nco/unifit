@@ -1,4 +1,5 @@
 import math
+from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -11,10 +12,12 @@ from ..database import get_db
 from ..deps import usuario_atual
 from ..models import Usuario
 from ..perfis import normalizar_perfil
-from ..schemas import (CadastroAlunoIn, CadastroEquipeIn, EsqueciSenhaIn, LoginIn, RedefinirSenhaIn, TokenOut,
-                       UsuarioOut)
-from ..security import HASH_FICTICIO, criar_token, verificar_senha
+from ..schemas import (CadastroAlunoIn, CadastroEquipeIn, EsqueciSenhaIn, LoginIn, PrimeiroAcessoIn, RedefinirSenhaIn,
+                       TokenConfirmacaoIn, TokenOut, UsuarioOut)
+from ..security import HASH_FICTICIO, SESSAO_LONGA, SESSAO_PADRAO, criar_token, verificar_senha
 from ..services.academia import criar_matricula, exige_plano_ativo, matricula_vigente, planos_ativos
+from ..services import perfil as perfil_svc
+from ..services import primeiro_acesso
 from ..services import recuperacao
 from ..services.alunos import aluno_do_usuario, ficha_para_cadastro
 from ..services.notificacoes import telefone_e164
@@ -24,17 +27,18 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 def _out(u: Usuario) -> UsuarioOut:
-    return UsuarioOut(id=u.id, nome=u.nome, email=u.email, perfil=normalizar_perfil(u.perfil))
+    return UsuarioOut(id=u.id, nome=u.nome, email=u.email, perfil=normalizar_perfil(u.perfil),
+                      foto_versao=perfil_svc.versao_foto(u))
 
 
-def _token(u: Usuario) -> TokenOut:
+def _token(u: Usuario, validade: timedelta = SESSAO_PADRAO) -> TokenOut:
     out = _out(u)
-    return TokenOut(access_token=criar_token(u.id, out.perfil), usuario=out)
+    return TokenOut(access_token=criar_token(u.id, out.perfil, u.senha_hash, validade), usuario=out)
 
 
 @router.post("/login", response_model=TokenOut)  # RF01
 def login(dados: LoginIn, request: Request, db: Session = Depends(get_db)):
-    email, ip = dados.email.lower(), request.client.host if request.client else "?"
+    email, ip = dados.email.lower(), limite.ip_do_cliente(request)
     espera = limite.segundos_bloqueado(email, ip)
     if espera:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
@@ -54,7 +58,7 @@ def login(dados: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta é de aluno. Use a aba “Aluno” para entrar.")
     if dados.acesso == "aluno" and not eh_aluno:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta é da equipe. Use a aba “Equipe” para entrar.")
-    return _token(u)
+    return _token(u, SESSAO_LONGA if dados.manter_conectado else SESSAO_PADRAO)
 
 
 @router.get("/planos")
@@ -63,10 +67,17 @@ def planos_publicos(db: Session = Depends(get_db)):
     return jsonable_encoder(planos_ativos(db))
 
 
+def _limitar_cadastro(request: Request) -> None:
+    if not limite.cadastro_permitido(limite.ip_do_cliente(request)):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "Muitos cadastros feitos desta rede. Tente de novo em alguns minutos.")
+
+
 @router.post("/cadastro", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
-def cadastro(dados: CadastroAlunoIn, db: Session = Depends(get_db)):
+def cadastro(dados: CadastroAlunoIn, request: Request, db: Session = Depends(get_db)):
     """Cadastro público: cria perfil 'aluno'. O plano é opcional — sem ele, o aluno escolhe no 1º login.
     Outros perfis só o administrador cria (/usuarios)."""
+    _limitar_cadastro(request)
     if dados.plano_id:
         exige_plano_ativo(db, dados.plano_id)  # valida antes de criar a conta
     ficha_id = ficha_para_cadastro(db, dados.email, dados.cpf)  # liga à ficha da recepção só se e-mail E CPF baterem
@@ -85,9 +96,10 @@ def cadastro(dados: CadastroAlunoIn, db: Session = Depends(get_db)):
 
 
 @router.post("/cadastro-equipe", status_code=status.HTTP_201_CREATED)
-def cadastro_equipe(dados: CadastroEquipeIn, db: Session = Depends(get_db)):
+def cadastro_equipe(dados: CadastroEquipeIn, request: Request, db: Session = Depends(get_db)):
     """Pedido de acesso da equipe (recepção/instrutor). A conta nasce inativa e só entra
     depois que um administrador aprovar em /usuarios."""
+    _limitar_cadastro(request)
     criar_usuario(db, dados.nome, dados.email, dados.senha, dados.perfil, ativo=False)
     return {"mensagem": "Cadastro enviado. Você poderá entrar assim que um administrador aprovar."}
 
@@ -101,11 +113,33 @@ def esqueci_senha(dados: EsqueciSenhaIn, request: Request, tarefas: BackgroundTa
     """Envia o link de troca por e-mail ou SMS. A resposta é sempre a mesma (não revela se a conta existe)
     e o envio roda depois da resposta, então o tempo também não revela."""
     destino = dados.email.lower() if dados.email else (telefone_e164(dados.telefone) or dados.telefone)
-    if not limite.envio_permitido(destino, request.client.host if request.client else "?"):
+    if not limite.envio_permitido(destino, limite.ip_do_cliente(request)):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             "Muitos pedidos de troca de senha. Tente de novo em alguns minutos.")
     tarefas.add_task(recuperacao.enviar_link, email=dados.email, telefone=dados.telefone)
     return {"mensagem": RESPOSTA_ESQUECI}
+
+
+RESPOSTA_PRIMEIRO_ACESSO = ("Se houver um cadastro na academia com esse e-mail, enviamos um link para você criar "
+                            "sua senha. Confira também a caixa de spam.")
+
+
+@router.post("/primeiro-acesso")
+def pedir_primeiro_acesso(dados: PrimeiroAcessoIn, request: Request, tarefas: BackgroundTasks):
+    """Aluno cadastrado pela recepção/administrador recebe o link para criar a senha. A resposta é sempre a
+    mesma e o envio roda depois dela: nem o texto nem o tempo revelam se o e-mail tem cadastro."""
+    email = dados.email.lower()
+    if not limite.envio_permitido(email, limite.ip_do_cliente(request)):  # mesmo limite do "Esqueci a senha"
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "Muitos pedidos para este e-mail. Tente de novo em alguns minutos.")
+    tarefas.add_task(primeiro_acesso.enviar, email)
+    return {"mensagem": RESPOSTA_PRIMEIRO_ACESSO}
+
+
+@router.post("/criar-senha", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def criar_senha(dados: RedefinirSenhaIn, db: Session = Depends(get_db)):
+    """Link do primeiro acesso: cria a conta de aluno ligada à ficha e já entra logado."""
+    return _token(primeiro_acesso.criar_senha(db, dados.token, dados.senha))
 
 
 @router.post("/redefinir-senha")
@@ -113,6 +147,14 @@ def redefinir_senha(dados: RedefinirSenhaIn, db: Session = Depends(get_db)):
     u = recuperacao.redefinir(db, dados.token, dados.senha)
     limite.registrar_sucesso(u.email)  # quem estava bloqueado por errar a senha já pode entrar com a nova
     return {"mensagem": "Senha alterada. Entre com a nova senha."}
+
+
+@router.post("/confirmar-email")
+def confirmar_email(dados: TokenConfirmacaoIn, tarefas: BackgroundTasks, db: Session = Depends(get_db)):
+    """Link enviado ao NOVO e-mail (tela "Meu perfil"). Público: pode ser aberto em outro aparelho."""
+    u, antigo = perfil_svc.confirmar_troca_email(db, dados.token)
+    tarefas.add_task(perfil_svc.aviso_email_trocado, antigo, u.email, u.nome)
+    return {"mensagem": f"E-mail confirmado. Agora entre com {u.email}."}
 
 
 @router.get("/me", response_model=UsuarioOut)

@@ -14,3 +14,12 @@ export const cpfMascara = (v) => {
 
 // "" -> null e vírgula decimal -> ponto, para enviar números opcionais à API
 export const numeroOuNulo = (v) => (v === "" || v === null || v === undefined ? null : Number(String(v).replace(",", ".")));
+
+// "(11) 98888-7777" enquanto digita
+export const telefoneMascara = (v) => {
+  const d = String(v || "").replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+};

@@ -13,8 +13,11 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
 from ..database import SessionLocal, get_db
-from ..deps import exige_perfis
+from ..deps import exige_perfis, usuario_atual
+from ..models import Usuario
 from ..reflexao import tabela
+from ..schemas import AvaliacaoPosturaIn
+from ..services import postura_avaliacao
 from ..services.academia import exige_aluno, utc
 
 log = logging.getLogger("unifit")
@@ -111,6 +114,20 @@ def historico(aluno_id: int, db: Session = Depends(get_db)):
                               "alertas": len(l.alertas or [])} for l in linhas])
 
 
+@router.get("/calibracao")
+def calibracao(db: Session = Depends(get_db)):
+    """Concordância entre o sistema e os instrutores e o limite sugerido para cada regra (docs/postura.md, etapa 3).
+    Declarada antes de /{sessao_id}, senão "calibracao" seria lido como número de análise."""
+    return jsonable_encoder(postura_avaliacao.relatorio_de_calibracao(db))
+
+
+@router.put("/{sessao_id}/avaliacao")
+def avaliar(sessao_id: int, dados: AvaliacaoPosturaIn, db: Session = Depends(get_db),
+            avaliador: Usuario = Depends(usuario_atual)):
+    """O instrutor diz, para cada repetição, se estava correta ou qual era o erro. Substitui a avaliação anterior."""
+    return jsonable_encoder(postura_avaliacao.salvar(db, sessao_id, avaliador, dados.repeticoes))
+
+
 @router.get("/{sessao_id}")
 def detalhe(sessao_id: int, db: Session = Depends(get_db)):
     sp, ex, alu = tabela("sessoes_postura"), tabela("exercicios"), tabela("alunos")
@@ -121,4 +138,5 @@ def detalhe(sessao_id: int, db: Session = Depends(get_db)):
     ).first()
     if not linha:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Análise não encontrada.")
-    return jsonable_encoder({**dict(linha._mapping), "criado_em": utc(linha.criado_em)})
+    return jsonable_encoder({**dict(linha._mapping), "criado_em": utc(linha.criado_em),
+                             "avaliacao": postura_avaliacao.da_sessao(db, sessao_id)})

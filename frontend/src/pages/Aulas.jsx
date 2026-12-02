@@ -3,16 +3,11 @@ import api, { mensagemErro } from "../api";
 import { useAuth } from "../auth.jsx";
 import BuscaAluno from "../components/BuscaAluno.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import { DIAS_DA_SEMANA, GRADE_ALTURA_PX, formularioDaAula, posicaoNaGrade, rotuloSemana, somarDias, topoDaHora } from "../agenda";
 import { hojeISO } from "../formato";
 
-const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]; // 0..5 (Dom fica fora da grade semanal)
-const INICIO = 360, FIM = 1320; // 06:00..22:00, 1px por minuto
-const ALTURA = FIM - INICIO;
-const HORAS = [6, 8, 10, 12, 14, 16, 18, 20, 22];
-const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
-const addDias = (iso, n) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
-const diaNum = (iso, i) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + i); return d.getDate(); };
-const MES = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+const HORAS_MARCADAS = [6, 8, 10, 12, 14, 16, 18, 20, 22];
+const diaDoMes = (iso) => Number(iso.slice(8, 10));
 
 export default function Aulas() {
   const { usuario } = useAuth();
@@ -29,7 +24,7 @@ export default function Aulas() {
     .then((r) => setDados(r.data)).catch((e) => setErro(mensagemErro(e)));
   useEffect(() => { carregar(); }, [ref]);
 
-  const eyebrow = dados ? `Semana ${diaNum(dados.inicio, 0)}–${diaNum(dados.inicio, 5)} ${MES(dados.inicio)}` : "Grade de aulas";
+  const eyebrow = dados ? rotuloSemana(dados.inicio) : "Grade de aulas";
 
   return (
     <>
@@ -40,9 +35,9 @@ export default function Aulas() {
         </div>
         {vista === "agenda" && (
           <div className="seg" aria-label="Semana">
-            <button onClick={() => setRef(addDias(ref, -7))} aria-label="Semana anterior">‹</button>
+            <button onClick={() => setRef(somarDias(ref, -7))} aria-label="Semana anterior">‹</button>
             <button onClick={() => setRef(hojeISO())}>Hoje</button>
-            <button onClick={() => setRef(addDias(ref, 7))} aria-label="Próxima semana">›</button>
+            <button onClick={() => setRef(somarDias(ref, 7))} aria-label="Próxima semana">›</button>
           </div>
         )}
         {!aluno && vista === "agenda" && <button className="btn" type="button" onClick={() => setForm("nova")}>+ Nova aula</button>}
@@ -73,36 +68,48 @@ function Grade({ dados, onAbrir }) {
       <div className="agenda">
         <div className="agenda-head">
           <div className="dia" aria-hidden="true" />
-          {DIAS.map((nome, i) => {
-            const hoje = addDias(dados.inicio, i) === hojeISO();
-            return <div className={`dia ${hoje ? "hoje" : ""}`} key={nome}><small>{nome}</small><strong>{diaNum(dados.inicio, i)}</strong></div>;
+          {DIAS_DA_SEMANA.map((nome, i) => {
+            const dia = somarDias(dados.inicio, i);
+            return <div className={`dia ${dia === hojeISO() ? "hoje" : ""}`} key={nome}><small>{nome}</small><strong>{diaDoMes(dia)}</strong></div>;
           })}
         </div>
         <div className="agenda-body">
-          <div className="agenda-times" style={{ minHeight: ALTURA }}>
-            {HORAS.map((h) => <span key={h} style={{ top: h * 60 - INICIO }}>{String(h).padStart(2, "0")}:00</span>)}
+          <div className="agenda-times" style={{ minHeight: GRADE_ALTURA_PX }}>
+            {HORAS_MARCADAS.map((h) => <span key={h} style={{ top: topoDaHora(h) }}>{String(h).padStart(2, "0")}:00</span>)}
           </div>
-          {DIAS.map((nome, i) => (
-            <div className="agenda-col" key={nome} style={{ minHeight: ALTURA }}>
-              {dados.aulas.filter((a) => a.dia_semana === i).map((a) => {
-                const top = toMin(a.hora_inicio) - INICIO;
-                const height = Math.max(toMin(a.hora_fim) - toMin(a.hora_inicio), 30);
-                const destaque = !!a.minha_reserva_id;
-                return (
-                  <button type="button" key={a.aula_id} className={`agenda-evt ${destaque ? "destaque" : ""} ${a.lotada ? "lotada" : ""}`}
-                    style={{ top, height }} onClick={() => onAbrir(a)}>
-                    <div className="hora">{a.hora_inicio} – {a.hora_fim}</div>
-                    <div className="nome">{a.nome}</div>
-                    <div className="prof">{a.instrutor || "—"}</div>
-                    <div className="lot">{a.reservados}/{a.capacidade}{destaque ? " · reservado" : a.lotada ? " · lotada" : ""}</div>
-                  </button>
-                );
-              })}
+          {DIAS_DA_SEMANA.map((nome, i) => (
+            <div className="agenda-col" key={nome} style={{ minHeight: GRADE_ALTURA_PX }}>
+              {dados.aulas.filter((a) => a.dia_semana === i).map((a) => <CartaoAula key={a.aula_id} aula={a} onAbrir={onAbrir} />)}
             </div>
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+function CartaoAula({ aula, onAbrir }) {
+  const { top, height, compacto } = posicaoNaGrade(aula);
+  const reservada = !!aula.minha_reserva_id;
+  const lotacao = `${aula.reservados}/${aula.capacidade}${reservada ? " · reservado" : aula.lotada ? " · lotada" : ""}`;
+  const classes = ["agenda-evt", reservada && "destaque", aula.lotada && "lotada", compacto && "compacto"].filter(Boolean).join(" ");
+  return (
+    <button type="button" className={classes} style={{ top, height }} onClick={() => onAbrir(aula)}
+      title={`${aula.nome} · ${aula.hora_inicio}–${aula.hora_fim} · ${aula.instrutor || "sem instrutor"} · ${lotacao}`}>
+      {compacto ? (
+        <>
+          <div className="hora">{aula.hora_inicio} · {lotacao}</div>
+          <div className="nome">{aula.nome}</div>
+        </>
+      ) : (
+        <>
+          <div className="hora">{aula.hora_inicio} – {aula.hora_fim}</div>
+          <div className="nome">{aula.nome}</div>
+          <div className="prof">{aula.instrutor || "—"}</div>
+          <div className="lot">{lotacao}</div>
+        </>
+      )}
+    </button>
   );
 }
 
@@ -171,7 +178,7 @@ function ModalOcorrencia({ sel, aluno, base, onFechar, onMudou, onEditar }) {
           <>
             <div className="card-topo" style={{ marginTop: 14 }}>
               <h4 style={{ margin: 0 }}>Reservados ({roster ? roster.length : "…"}/{sel.capacidade})</h4>
-              {onEditar && <button className="card-link" type="button" onClick={() => onEditar(sel.aula_id)}>Editar aula</button>}
+              {onEditar && <button className="card-link" type="button" onClick={() => onEditar(sel)}>Editar aula</button>}
             </div>
             {!roster ? <p className="hint">Carregando...</p> : roster.length === 0 ? <p className="hint">Nenhum aluno reservado.</p> : (
               <div>
@@ -201,15 +208,11 @@ function ModalOcorrencia({ sel, aluno, base, onFechar, onMudou, onEditar }) {
 }
 
 function FormAula({ aula, onFechar, onSalvo }) {
-  const [f, setF] = useState(() => ({
-    nome: aula?.nome || "", instrutor_id: aula?.instrutor_id ? String(aula.instrutor_id) : "",
-    dia_semana: aula?.dia_semana ?? 0, hora_inicio: aula?.hora_inicio || "06:30",
-    hora_fim: aula?.hora_fim || "07:30", capacidade: aula?.capacidade || 20,
-  }));
+  const [{ id: idAula, valores }] = useState(() => formularioDaAula(aula));
+  const [f, setF] = useState(valores);
   const [instrutores, setInstrutores] = useState(null);
   const [erro, setErro] = useState("");
   const [busy, setBusy] = useState(false);
-  const idAula = aula && typeof aula === "object" ? aula.id || aula.aula_id : null;
 
   useEffect(() => {
     // só o admin consegue listar usuários; nos demais perfis o campo de instrutor fica oculto

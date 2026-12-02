@@ -18,6 +18,7 @@ export default function Financeiro() {
   const [msg, setMsg] = useState("");
   const [recebendo, setRecebendo] = useState(null); // id da mensalidade com a forma de pagamento aberta
   const [forma, setForma] = useState("dinheiro");
+  const [historico, setHistorico] = useState(null); // mensalidade com o histórico (auditoria) aberto
 
   const carregar = () =>
     api.get("/pagamentos", { params: { situacao, mes, busca } }).then((x) => setR(x.data)).catch((e) => setErro(mensagemErro(e)));
@@ -117,6 +118,7 @@ export default function Financeiro() {
                           <button className="btn-sec" type="button" onClick={() => setRecebendo(null)}>Voltar</button>
                         </div>
                       )}
+                      <button className="linkbtn historico-link" type="button" onClick={() => setHistorico(p)}>Histórico</button>
                     </td>
                   </tr>
                 );
@@ -127,6 +129,48 @@ export default function Financeiro() {
         </div>
         <p className="hint">Sem integração com banco ou maquininha: confira o recebimento antes de confirmar um pagamento informado pelo aluno.</p>
       </section>
+      {historico && <ModalHistorico pagamento={historico} onFechar={() => setHistorico(null)} />}
     </>
+  );
+}
+
+const ACOES = {
+  "pagamento.baixa": "Deu baixa", "pagamento.reabrir": "Reabriu",
+  "pagamento.recusar_informe": "Recusou o pagamento informado", "pagamento.cancelar": "Cancelou",
+};
+
+/** Quem mexeu na mensalidade e quando (auditoria do financeiro). */
+function ModalHistorico({ pagamento, onFechar }) {
+  const [itens, setItens] = useState(null);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    api.get(`/pagamentos/${pagamento.id}/historico`).then((r) => setItens(r.data)).catch((e) => setErro(mensagemErro(e)));
+  }, [pagamento.id]);
+
+  return (
+    <div className="modal-bg" onClick={onFechar}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-topo">
+          <div>
+            <h3>Histórico da mensalidade</h3>
+            <p className="hint">{pagamento.aluno} · vencimento {data(pagamento.data_vencimento)} · {moeda(pagamento.valor)}</p>
+          </div>
+          <button className="modal-fechar" onClick={onFechar} aria-label="Fechar">×</button>
+        </div>
+        <div className="err" role="alert">{erro}</div>
+        {!itens ? <p className="hint">Carregando...</p> : itens.length === 0 ? (
+          <p className="hint">Nenhuma ação da equipe registrada nesta mensalidade.</p>
+        ) : (
+          <ul className="lista">
+            {itens.map((h, i) => (
+              <li key={i}>
+                <strong>{ACOES[h.acao] || h.acao}</strong> · {h.usuario} · {dataHora(h.em)}
+                {h.detalhe && <small className="hint"> · {h.detalhe}</small>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

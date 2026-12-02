@@ -6,7 +6,7 @@ const PERFIS = { administrador: "Administrador", recepcao: "Recepção", instrut
 
 // RF02: itens do menu conforme o perfil. "rota" = endereço; "eyebrow" = rótulo pequeno do cabeçalho.
 export const MENU = [
-  { nome: "Meus dados", rota: "/meus-dados", eyebrow: "Minha conta", icone: "id", perfis: ["aluno"] },
+  { nome: "Início", rota: "/inicio", eyebrow: "Resumo", icone: "home", perfis: ["aluno"] },
   { nome: "Pagamentos", rota: "/pagamentos", eyebrow: "Financeiro", icone: "card", perfis: ["aluno"] },
   { nome: "Dashboard", rota: "/dashboard", eyebrow: "Visão geral", icone: "grid", perfis: ["administrador", "recepcao", "instrutor"] },
   { nome: "Alunos", rota: "/alunos", eyebrow: "Cadastro", icone: "users", perfis: ["administrador", "recepcao", "instrutor"] },
@@ -33,6 +33,7 @@ const P = {
   chart: "M3 3v18h18M7 16V9M12 16V5M17 16v-6",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   id: "M3 5h18v14H3zM7 9h4M7 13h10M7 17h6",
+  home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",
   card: "M2 7h20v10H2zM2 11h20",
 };
 
@@ -44,9 +45,18 @@ function Icone({ nome }) {
   );
 }
 
-const iniciais = (nome) => nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+export const iniciais = (nome) => nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
-export default function Sidebar({ atual, onSelecionar, aberto }) {
+/** Foto do usuário logado ou, sem foto, as iniciais do nome. */
+export function Avatar({ className = "avatar" }) {
+  const { usuario, fotoUrl } = useAuth();
+  return fotoUrl
+    ? <img className={className} src={fotoUrl} alt="" />
+    : <span className={className} aria-hidden="true">{iniciais(usuario.nome)}</span>;
+}
+
+/** itens: telas que o usuário alcança agora (perfil e, para o aluno, situação do plano). */
+export default function Sidebar({ itens, atual, onSelecionar, aberto }) {
   const { usuario, sair } = useAuth();
   const navegar = useNavigate();
   return (
@@ -54,7 +64,7 @@ export default function Sidebar({ atual, onSelecionar, aberto }) {
       <Logo />
       <div className="menu-label">Menu</div>
       <nav aria-label="Principal">
-        {MENU.filter((m) => m.perfis.includes(usuario.perfil)).map((m) => (
+        {itens.map((m) => (
           <button key={m.nome} className="navitem" aria-current={m.nome === atual ? "page" : undefined}
             onClick={() => onSelecionar(m.rota)}>
             <span className="navicon"><Icone nome={m.icone} /></span>
@@ -62,12 +72,15 @@ export default function Sidebar({ atual, onSelecionar, aberto }) {
           </button>
         ))}
       </nav>
-      <div className="who">
-        <span className="avatar" aria-hidden="true">{iniciais(usuario.nome)}</span>
-        <span className="meta">
-          <strong>{usuario.nome}</strong>
-          <small>{PERFIS[usuario.perfil] || usuario.perfil}</small>
-        </span>
+      <div className={`who${atual === "Meu perfil" ? " ativo" : ""}`}>
+        {/* o card abre "Meu perfil" (dados, foto e segurança); o botão ao lado continua sendo o de sair */}
+        <button type="button" className="who-perfil" title="Meu perfil" onClick={() => onSelecionar("/perfil")}>
+          <Avatar />
+          <span className="meta">
+            <strong>{usuario.nome}</strong>
+            <small>{PERFIS[usuario.perfil] || usuario.perfil}</small>
+          </span>
+        </button>
         {/* sair volta para "/" sem guardar a tela: o próximo login começa do início */}
         <button className="sair" type="button" aria-label="Sair" title="Sair"
           onClick={() => { sair(); navegar("/", { replace: true }); }}>

@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, String, func
+from sqlalchemy import BigInteger, Boolean, DateTime, LargeBinary, String, func
 from sqlalchemy.dialects.postgresql import ENUM
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, deferred, mapped_column
 
 from .database import DB_SCHEMA, Base
 from .perfis import valores_enum
@@ -26,3 +26,6 @@ class Usuario(Base):
     perfil: Mapped[str] = mapped_column(PerfilUsuario)
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    # migração 011. "deferred": a foto (bytes) só é lida quando alguém pede, não em cada requisição autenticada
+    foto: Mapped[bytes | None] = deferred(mapped_column(LargeBinary, nullable=True))
+    foto_atualizada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

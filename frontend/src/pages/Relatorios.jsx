@@ -51,6 +51,7 @@ export default function Relatorios() {
   if (!r) return <div className="ph">{erro || "Montando relatórios..."}</div>;
 
   const mensal = r.mensal.map((m) => ({ ...m, rotulo: MES(m.mes) }));
+  const aulasPorMes = r.aulas.por_mes.map((m) => ({ ...m, rotulo: MES(m.mes) }));
   const totalReceita = r.mensal.reduce((s, m) => s + m.receita, 0);
   const totalNovas = r.mensal.reduce((s, m) => s + m.novas_matriculas, 0);
   const totalRetornos = r.mensal.reduce((s, m) => s + m.retornos, 0);
@@ -85,6 +86,29 @@ export default function Relatorios() {
           <Barras dados={r.frequencia.por_dia} x="dia" y="total" nome="Check-ins" /></section>
         <section className="card"><h3>Check-ins por horário de entrada</h3>
           <Barras dados={r.frequencia.por_hora} x="hora" y="total" nome="Check-ins" /></section>
+      </div>
+
+      {/* aulas que já aconteceram no período: reserva futura ainda não teve chance de virar presença */}
+      <div className="grid2" style={{ marginTop: 14 }}>
+        <section className="card"><h3>Presenças em aulas por mês</h3>
+          <Barras dados={aulasPorMes} x="rotulo" y="presencas" nome="Presenças" />
+          <small className="hint">
+            {aulasPorMes.reduce((t, m) => t + m.presencas, 0)} presença(s) em {aulasPorMes.reduce((t, m) => t + m.reservas, 0)} reserva(s) no período
+          </small></section>
+        <section className="card">
+          <h3>Aulas mais procuradas</h3>
+          <div className="tablewrap">
+            <table className="t">
+              <thead><tr><th>Aula</th><th>Reservas</th><th>Presenças</th><th>Comparecimento</th></tr></thead>
+              <tbody>
+                {r.aulas.mais_procuradas.map((a) => (
+                  <tr key={a.aula}><td>{a.aula}</td><td>{a.reservas}</td><td>{a.presencas}</td><td>{a.presenca_pct}%</td></tr>
+                ))}
+                {r.aulas.mais_procuradas.length === 0 && <tr><td colSpan="4" className="vazio">Nenhuma aula realizada no período.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <div className="grid2" style={{ marginTop: 14 }}>

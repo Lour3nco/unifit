@@ -101,7 +101,10 @@ def redefinir(db: Session, token: str, nova_senha: str) -> Usuario:
     if not usuario or not usuario.ativo:
         db.rollback()
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Link inválido ou expirado. Peça um novo em “Esqueci a senha”.")
-    usuario.senha_hash = hash_senha(nova_senha)
+    usuario.senha_hash = hash_senha(nova_senha)  # muda a "versão da senha": os tokens de login antigos caem (S3)
     db.execute(update(tok).where(tok.c.usuario_id == usuario.id, tok.c.usado_em.is_(None)).values(usado_em=agora))
+    chaves = tabela("api_keys")
+    if chaves is not None:  # S3: quem invadiu a conta pode ter criado uma API key; a troca de senha revoga todas
+        db.execute(update(chaves).where(chaves.c.usuario_id == usuario.id, chaves.c.ativo.is_(True)).values(ativo=False))
     db.commit()
     return usuario

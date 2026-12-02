@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from app.config import JWT_SECRET
+from app.security import versao_senha
 from app.reflexao import tabela
 from app.services.academia import criar_matricula, hoje
 from conftest import SENHA, aluno_id_de, gerar_cpf, mudar_vencimento
@@ -120,7 +121,7 @@ def test_token_sem_assinatura_alg_none_nao_abre_a_api(cliente, conta):
 def test_aluno_nao_vira_admin_trocando_o_perfil_no_token(cliente, conta):
     """O perfil vale o do banco: um token de aluno com perfil 'administrador' continua sendo aluno."""
     u, _ = conta("aluno")
-    forjado = jwt.encode({"sub": str(u.id), "perfil": "administrador",
+    forjado = jwt.encode({"sub": str(u.id), "perfil": "administrador", "sv": versao_senha(u.senha_hash),
                           "exp": datetime.now(timezone.utc) + timedelta(hours=1)}, JWT_SECRET, algorithm="HS256")
     assert cliente.get("/usuarios", headers={"Authorization": f"Bearer {forjado}"}).status_code == 403
 

@@ -16,7 +16,9 @@ import pytest
 SCHEMA = f"unifit_teste_{uuid.uuid4().hex[:8]}"
 BANCO = Path(__file__).resolve().parent.parent / "banco"
 MIGRACOES_DEPOIS_DO_SCHEMA = ("005_pagamento_informado.sql", "006_indices_matricula_postura.sql",
-                              "009_recuperacao_senha.sql")
+                              "009_recuperacao_senha.sql", "010_rls_e_permissoes.sql", "011_perfil.sql",
+                              "012_primeiro_acesso.sql", "013_limites_e_auditoria.sql",
+                              "014_avaliacao_postura.sql")
 
 # precisa acontecer ANTES de importar o app: database.py e perfis.py leem isso na importação
 os.environ["DB_SCHEMA"] = SCHEMA
@@ -41,7 +43,6 @@ _criar_schema()
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import limite  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
 from app.reflexao import tabela  # noqa: E402
@@ -58,12 +59,10 @@ def pytest_sessionfinish(session, exitstatus):
 
 @pytest.fixture(autouse=True)
 def banco_limpo():
-    """Cada teste começa com as tabelas vazias e sem bloqueios de login."""
+    """Cada teste começa com as tabelas vazias (inclusive limite_eventos: sem bloqueios de login)."""
     with engine.begin() as conn:
         tabelas = conn.execute(text("select tablename from pg_tables where schemaname = :s"), {"s": SCHEMA}).scalars()
         conn.exec_driver_sql("TRUNCATE " + ", ".join(f'"{SCHEMA}"."{t}"' for t in tabelas) + " RESTART IDENTITY CASCADE")
-    limite._falhas.clear()
-    limite._envios.clear()
     yield
 
 
@@ -105,7 +104,7 @@ def conta(db):
         n = next(contador)
         u = criar_usuario(db, f"{perfil.title()} {n}", email or f"{perfil}{n}@teste.com", SENHA, perfil, ativo=ativo,
                           cpf=gerar_cpf(n) if perfil == "aluno" else None)
-        return u, {"Authorization": f"Bearer {criar_token(u.id, perfil)}"}
+        return u, {"Authorization": f"Bearer {criar_token(u.id, perfil, u.senha_hash)}"}
 
     return criar
 

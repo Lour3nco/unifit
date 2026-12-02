@@ -1,4 +1,4 @@
-"""Tela "Relatórios" (administrador): receita, matrículas, frequência, inadimplência e risco de evasão."""
+"""Tela "Relatórios" (administrador): receita, matrículas, frequência, aulas, inadimplência e risco de evasão."""
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
@@ -11,6 +11,7 @@ from ..database import get_db
 from ..deps import exige_perfis
 from ..reflexao import tabela
 from ..services.academia import EM_ABERTO, dia_local, hoje, hora_local, utc
+from ..services.aulas import resumo_do_periodo
 
 router = APIRouter(prefix="/relatorios", tags=["relatórios"], dependencies=[Depends(exige_perfis("administrador"))])
 DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]  # extract(dow): 0 = domingo
@@ -105,7 +106,7 @@ def relatorio(meses: int = Query(6, ge=1, le=24), db: Session = Depends(get_db))
 
     return jsonable_encoder({
         "mensal": mensal, "situacao_matriculas": situacao, "por_plano": por_plano, "frequencia": frequencia,
-        "inadimplentes": inadimplentes, "sumidos": sumidos,
+        "aulas": resumo_do_periodo(db, lista_meses), "inadimplentes": inadimplentes, "sumidos": sumidos,
         "evasao": {"data": data_prev, "alunos": evasao},
     })
 

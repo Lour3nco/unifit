@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../api";
+import AvisoVencimento from "../components/AvisoVencimento";
 
 const dia = (v) => new Date(v).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
 const hora = (v) => new Date(v).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -14,9 +15,12 @@ export default function MeuCheckin() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [agora, setAgora] = useState(() => new Date());
+  const [pagamentos, setPagamentos] = useState([]);
 
   useEffect(() => {
     api.get("/meu/checkins").then((x) => setR(x.data)).catch((e) => setErro(mensagemErro(e)));
+    // só para o aviso de vencimento: se falhar, a tela de check-in funciona igual
+    api.get("/meu/resumo").then((x) => setPagamentos(x.data.pagamentos)).catch(() => {});
   }, []);
 
   useEffect(() => { // atualiza o tempo de treino enquanto o check-in está aberto
@@ -44,6 +48,7 @@ export default function MeuCheckin() {
 
   return (
     <>
+      <AvisoVencimento pagamentos={pagamentos} comLink />
       <section className={`card presenca ${aberto ? "dentro" : ""}`}>
         <div>
           <small>{aberto ? "Você está na academia" : "Você não está na academia"}</small>
@@ -52,7 +57,8 @@ export default function MeuCheckin() {
         <button className="btn" type="button" disabled={enviando} onClick={() => registrar(aberto ? "checkout" : "checkin")}>
           {enviando ? "Registrando..." : aberto ? "Fazer check-out" : "Fazer check-in"}
         </button>
-      </section>      <div className="err" role="alert">{erro}</div>
+      </section>
+      <div className="err" role="alert">{erro}</div>
 
       <section className="card">
         <h3>Últimos registros</h3>

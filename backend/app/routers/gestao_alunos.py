@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import exige_perfis
+from ..perfis import normalizar_perfil
 from ..reflexao import tabela
 from ..schemas import AlunoIn, AlunoNovoIn
 from ..services.academia import (EM_ABERTO, JANELA_CHECKIN, criar_matricula, exige_aluno, exige_plano_ativo, hoje,
@@ -63,7 +64,9 @@ def _com_situacao(db: Session, linhas: list) -> list:
 
 
 @router.get("")
-def listar(busca: str = "", db: Session = Depends(get_db), _=Depends(ver)):
+def listar(busca: str = "", db: Session = Depends(get_db), usuario=Depends(ver)):
+    # S10 (LGPD, minimização): o instrutor monta treinos e não precisa do CPF; não vê nem busca por ele
+    ve_cpf = normalizar_perfil(usuario.perfil) != "instrutor"
     alu = tabela("alunos")
     q = select(alu).order_by(alu.c.nome).limit(200)
     termo = busca.strip()
@@ -71,9 +74,14 @@ def listar(busca: str = "", db: Session = Depends(get_db), _=Depends(ver)):
         conds = [alu.c.nome.ilike(f"%{termo}%"), alu.c.email.ilike(f"%{termo}%")]
         digitos = re.sub(r"\D", "", termo)
         if digitos:
-            conds += [alu.c.cpf.like(f"%{digitos}%"), alu.c.numero_matricula.like(f"%{digitos}%")]
+            conds.append(alu.c.numero_matricula.like(f"%{digitos}%"))
+            if ve_cpf:
+                conds.append(alu.c.cpf.like(f"%{digitos}%"))
         q = q.where(or_(*conds))
     linhas = [dict(l._mapping) for l in db.execute(q).all()]
+    if not ve_cpf:
+        for l in linhas:
+            l["cpf"] = None
     return jsonable_encoder(_com_situacao(db, linhas))
 
 

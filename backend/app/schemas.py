@@ -11,6 +11,7 @@ class LoginIn(BaseModel):
     email: EmailStr
     senha: str
     acesso: Literal["aluno", "equipe"] | None = None  # aba da tela de login; None aceita qualquer perfil
+    manter_conectado: bool = False  # sessão de 7 dias (JWT_EXPIRE_LEMBRAR_MINUTES) em vez de 60 minutos
 
 
 class EsqueciSenhaIn(BaseModel):
@@ -30,7 +31,11 @@ class EsqueciSenhaIn(BaseModel):
         return self
 
 
-class RedefinirSenhaIn(BaseModel):
+class PrimeiroAcessoIn(BaseModel):
+    email: EmailStr
+
+
+class RedefinirSenhaIn(BaseModel):  # também usado para criar a senha no primeiro acesso
     token: str = Field(min_length=20, max_length=200)
     senha: str = Field(min_length=8, max_length=72)
 
@@ -72,6 +77,7 @@ class UsuarioOut(BaseModel):
     nome: str
     email: str
     perfil: str
+    foto_versao: str | None = None  # data da última troca de foto (None = sem foto); muda a cada troca
 
 
 class UsuarioListaOut(UsuarioOut):
@@ -106,6 +112,9 @@ class DashboardOut(BaseModel):
     alunos_em_risco: list[AlunoRisco]
     dispositivo_ia: str
     benchmark_ativo: bool = False
+    aulas_hoje: int = 0             # aulas da grade no dia
+    reservas_aulas_hoje: int = 0
+    ocupacao_aulas_hoje_pct: int = 0
 
 
 def cpf_valido(cpf: str) -> bool:
@@ -153,6 +162,51 @@ class DadosAlunoIn(BaseModel):
         if v is not None and not (date(1900, 1, 1) <= v <= date.today()):
             raise ValueError("Data de nascimento inválida.")
         return v
+
+
+class PerfilIn(DadosAlunoIn):
+    """Tela "Meu perfil". Todos os perfis trocam o nome; os campos de aluno só valem para aluno.
+    O CPF só pode ser preenchido se ainda estiver vazio (trocar exige a recepção)."""
+    nome: str = Field(min_length=2, max_length=120)
+
+
+class TrocarSenhaIn(BaseModel):
+    senha_atual: str = Field(max_length=200)
+    nova_senha: str = Field(min_length=8, max_length=72)
+
+
+class TrocarEmailIn(BaseModel):
+    novo_email: EmailStr
+    senha_atual: str = Field(max_length=200)
+
+
+class TokenConfirmacaoIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class RepeticaoAvaliadaIn(BaseModel):
+    """Opinião do instrutor sobre uma repetição da análise de postura."""
+    repeticao: int = Field(ge=1)
+    correta: bool
+    problema: str | None = None  # um de postura_calibracao.PROBLEMAS
+
+    @field_validator("problema")
+    @classmethod
+    def _problema_conhecido(cls, v):
+        from .ai.postura_calibracao import PROBLEMAS  # lista única de problemas (a calibração usa a mesma)
+        if v is not None and v not in PROBLEMAS:
+            raise ValueError(f"Problema desconhecido. Use um de: {', '.join(PROBLEMAS)}.")
+        return v
+
+    @model_validator(mode="after")
+    def _problema_so_quando_errada(self):
+        if self.correta == (self.problema is not None):
+            raise ValueError("Informe o problema só quando a repetição não estiver correta.")
+        return self
+
+
+class AvaliacaoPosturaIn(BaseModel):
+    repeticoes: list[RepeticaoAvaliadaIn] = Field(max_length=100)
 
 
 class AssinarPlanoIn(BaseModel):

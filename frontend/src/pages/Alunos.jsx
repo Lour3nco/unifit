@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api";
 import { useAuth } from "../auth.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -14,18 +15,31 @@ const paraForm = (a) => ({
 const iniciais = (nome) => (nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 const categoria = (a) => (a.atrasados > 0 ? "pendente" : a.vigente ? "ativo" : a.matricula_status ? "pendente" : "inativo");
 const ROTULO = { ativo: "Ativo", pendente: "Pendente", inativo: "Inativo" };
+// S8 (injeção de fórmula no CSV): o nome é digitado pelo próprio aluno no cadastro público. Um nome como
+// =HYPERLINK(...) viraria fórmula ao abrir o arquivo no Excel. O apóstrofo faz a célula ser lida como texto.
+// Números e telefones (+55 11 9...) ficam como estão.
+const celulaSegura = (valor) => {
+  const s = String(valor ?? "");
+  return /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().-]+$/.test(s) ? `'${s}` : s;
+};
 const FILTROS = [["todos", "Todos"], ["ativo", "Ativos"], ["pendente", "Pendentes"], ["inativo", "Inativos"]];
 const PAGINA = 8;
 
 export default function Alunos() {
   const { usuario } = useAuth();
   const podeEditar = ["administrador", "recepcao"].includes(usuario.perfil);
-  const [busca, setBusca] = useState("");
+  // atalhos do Dashboard: chegam com o texto da busca ou pedindo o formulário de novo aluno
+  const { state: atalho, pathname } = useLocation();
+  const navegar = useNavigate();
+  const [busca, setBusca] = useState(atalho?.busca || "");
   const [filtro, setFiltro] = useState("todos");
   const [pagina, setPagina] = useState(1);
   const [lista, setLista] = useState(null);
   const [erro, setErro] = useState("");
-  const [editando, setEditando] = useState(null);
+  const [editando, setEditando] = useState(atalho?.novoAluno && podeEditar ? "novo" : null);
+  useEffect(() => { // recarregar a página não repete o atalho
+    if (atalho) navegar(pathname, { replace: true, state: null });
+  }, []);
 
   const carregar = (termo) =>
     api.get("/alunos", { params: { busca: termo } }).then((r) => setLista(r.data)).catch((e) => setErro(mensagemErro(e)));
@@ -56,7 +70,7 @@ export default function Alunos() {
     filtrada.forEach((a) => linhas.push([a.numero_matricula, a.nome, a.email || "", a.cpf ? cpfMascara(a.cpf) : "",
       a.telefone || "", a.plano || "", ROTULO[categoria(a)], a.matricula_fim ? data(a.matricula_fim) : "",
       a.ultimo_checkin ? dataHora(a.ultimo_checkin) : ""]));
-    const csv = linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const csv = linhas.map((l) => l.map((c) => `"${celulaSegura(c).replace(/"/g, '""')}"`).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = "alunos-unifit.csv"; a.click();

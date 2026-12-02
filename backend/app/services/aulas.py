@@ -81,7 +81,8 @@ def semana(db: Session, d: date, aluno_id=None) -> dict:
         c = cont.get(a.id)
         minha = minhas.get(a.id)
         itens.append({
-            "aula_id": a.id, "nome": a.nome, "instrutor": a.instrutor, "capacidade": a.capacidade,
+            "aula_id": a.id, "nome": a.nome, "instrutor": a.instrutor, "instrutor_id": a.instrutor_id,
+            "capacidade": a.capacidade,
             "dia_semana": a.dia_semana, "data": data_aula.isoformat(),
             "hora_inicio": _hhmm(a.hora_inicio), "hora_fim": _hhmm(a.hora_fim),
             "reservados": c.reservados if c else 0, "presentes": c.presentes if c else 0,
@@ -210,6 +211,35 @@ def performance(db: Session) -> dict:
     pct = round(presencas_total / reservas_total * 100) if reservas_total else 0
     return {"aulas_ativas": aulas_ativas, "reservas_total": reservas_total, "presencas_total": presencas_total,
             "presenca_pct": pct, "por_aula": por_aula, "por_instrutor": por_instrutor}
+
+
+def indicadores_do_dia(db: Session, dia: date) -> dict:
+    """Dashboard: aulas da grade no dia, reservas feitas para elas e ocupação (reservas / vagas)."""
+    au, re = tabela("aulas"), tabela("aula_reservas")
+    aulas, vagas = db.execute(select(func.count(), func.coalesce(func.sum(au.c.capacidade), 0))
+                              .where(au.c.ativo.is_(True), au.c.dia_semana == dia.weekday())).one()
+    reservas = db.scalar(select(func.count()).select_from(re.join(au, au.c.id == re.c.aula_id))
+                         .where(re.c.data == dia, au.c.ativo.is_(True))) or 0
+    return {"aulas": aulas, "reservas": reservas, "ocupacao_pct": round(reservas / vagas * 100) if vagas else 0}
+
+
+def resumo_do_periodo(db: Session, meses: list[str]) -> dict:
+    """Relatórios: reservas e presenças por mês ('AAAA-MM') e as aulas mais procuradas no período.
+    Só conta aulas que já aconteceram: reserva futura ainda não teve chance de virar presença."""
+    au, re = tabela("aulas"), tabela("aula_reservas")
+    realizadas = (re.c.data >= f"{meses[0]}-01") & (re.c.data <= hoje())
+    presentes = func.count().filter(re.c.presente.is_(True))
+    mes = func.to_char(re.c.data, "YYYY-MM")
+    por_mes = {m: (r, p) for m, r, p in db.execute(
+        select(mes, func.count(), presentes).where(realizadas).group_by(mes)).all()}
+    mais_procuradas = [
+        {"aula": nome, "reservas": r, "presencas": p, "presenca_pct": round(p / r * 100) if r else 0}
+        for nome, r, p in db.execute(
+            select(au.c.nome, func.count(), presentes).select_from(re.join(au, au.c.id == re.c.aula_id))
+            .where(realizadas).group_by(au.c.id, au.c.nome).order_by(func.count().desc()).limit(10)).all()]
+    return {"por_mes": [{"mes": m, "reservas": por_mes.get(m, (0, 0))[0], "presencas": por_mes.get(m, (0, 0))[1]}
+                        for m in meses],
+            "mais_procuradas": mais_procuradas}
 
 
 def frequencia_aluno(db: Session, aluno_id) -> dict:

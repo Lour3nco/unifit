@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api";
+import AvisoVencimento from "../components/AvisoVencimento";
 
 const FORMAS = [["pix", "Pix"], ["cartao", "Cartão de crédito"], ["boleto", "Boleto"]];
 const STATUS = { pago: "Pago", pendente: "Pendente", atrasado: "Em atraso", cancelado: "Cancelado" };
@@ -9,7 +10,9 @@ const data = (v) => (v ? new Date(`${String(v).slice(0, 10)}T00:00:00`).toLocale
 const moeda = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const hojeISO = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso local
 
-export default function MeusPagamentos() {
+/** onSituacaoMudou: avisa o App quando o plano/mensalidades mudam (contratou plano, informou pagamento),
+ * para o menu e a tela de entrada acompanharem. */
+export default function MeusPagamentos({ onSituacaoMudou }) {
   const { pathname, state } = useLocation();
   const navegar = useNavigate();
   const [primeiroPagamento] = useState(Boolean(state?.mensagem)); // veio de EscolherPlano
@@ -44,6 +47,7 @@ export default function MeusPagamentos() {
       setOk(resp.mensagem);
       setPagando(null);
       await carregar();
+      onSituacaoMudou?.();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -66,6 +70,7 @@ export default function MeusPagamentos() {
       <div className="err" role="alert">{erro}</div>
       {ok && <div className="okmsg" role="status" style={{ marginBottom: 14 }}>{ok}</div>}
 
+      <AvisoVencimento pagamentos={r.pagamentos} />
       {vigente && r.pagamentos[0]?.status === "cancelado" && (
         <div className="err" role="alert" style={{ marginBottom: 14 }}>
           Sua mensalidade atual foi cancelada e o acesso ao check-in e às aulas está bloqueado. Procure a recepção para regularizar.
@@ -78,7 +83,10 @@ export default function MeusPagamentos() {
         </div>
       ) : (
         <section className="card">
-          <h3>{m ? "Seu plano venceu. Escolha um novo plano" : "Escolha seu plano"}</h3>
+          <h3>{!m ? "Escolha seu plano"
+            : m.status === "trancada" ? "Sua matrícula está trancada. Procure a recepção para destrancar ou escolha um novo plano"
+            : m.status === "cancelada" ? "Sua matrícula foi cancelada. Escolha um novo plano"
+            : "Seu plano venceu. Escolha um novo plano"}</h3>
           <div className="planos">
             {planos.map((p) => (
               <div className="plano" key={p.id}>

@@ -1,9 +1,11 @@
-"""Tarefas periódicas do backend, fora das requisições: renovação das matrículas e mensalidades em atraso.
+"""Tarefas periódicas do backend, fora das requisições: renovação das matrículas, mensalidades em atraso e
+limpeza dos eventos de limite de tentativas que já saíram da janela.
 Roda ao subir a API e depois a cada INTERVALO_SEG. Assim nenhuma tela (GET) precisa escrever no banco."""
 import asyncio
 import logging
 import os
 
+from .. import limite
 from ..database import SessionLocal
 from .academia import atualizar_atrasados, renovar_matriculas
 
@@ -15,6 +17,7 @@ def executar() -> None:
     with SessionLocal() as db:
         renovadas = renovar_matriculas(db)  # antes dos atrasados: a nova mensalidade vence hoje, não atrasa
         atualizar_atrasados(db)
+    limite.apagar_vencidos()
     if renovadas:
         log.info("rotinas: %d matrícula(s) renovada(s)", renovadas)
 
