@@ -379,11 +379,13 @@ def test_instrutor_nao_ve_nem_busca_cpf(cliente, conta, db):
     cpf = db.execute(tabela("alunos").select().where(tabela("alunos").c.usuario_id == aluno.id)).first().cpf
     _, instrutor = conta("instrutor")
     _, recepcao = conta("recepcao")
-    lista = cliente.get("/alunos", headers=instrutor).json()
+    lista = cliente.get("/alunos", headers=instrutor).json()["itens"]
     assert lista and all(a["cpf"] is None for a in lista)
-    assert cliente.get("/alunos", params={"busca": cpf[:6]}, headers=instrutor).json() == []
-    assert any(a["cpf"] == cpf for a in cliente.get("/alunos", headers=recepcao).json())  # a recepção continua vendo
-    assert cliente.get("/alunos", params={"busca": cpf[:6]}, headers=recepcao).json()
+    assert cliente.get("/alunos", params={"busca": cpf[:6]}, headers=instrutor).json()["itens"] == []
+    assert any(a["cpf"] == cpf for a in cliente.get("/alunos", headers=recepcao).json()["itens"])  # a recepção vê
+    assert cliente.get("/alunos", params={"busca": cpf[:6]}, headers=recepcao).json()["itens"]
+    csv_instrutor = cliente.get("/alunos/exportar.csv", headers=instrutor).text
+    assert cpf not in csv_instrutor  # nem pela exportação
 
 
 # ---------------------------------------------------------------- S11: banco de dados (Data API do Supabase)

@@ -14,23 +14,25 @@ from ..models import Usuario
 from ..reflexao import tabela
 from ..schemas import BaixaIn
 from ..services import auditoria
-from ..services.academia import EM_ABERTO, FORMAS, hoje, quitar, reabrir_pagamento, recusar_informe, utc
+from ..services.exportacao import data_br, moeda_br, resposta_csv
+from ..services.paginacao import Paginacao, pagina, paginar
+from ..services.academia import (EM_ABERTO, FORMAS, hoje, no_fuso_da_academia, quitar, reabrir_pagamento,
+                                 recusar_informe, utc)
 
 router = APIRouter(prefix="/pagamentos", tags=["financeiro"],
                    dependencies=[Depends(exige_perfis("administrador", "recepcao"))])
 SituacaoPagamento = Literal["", "pendente", "atrasado", "pago", "cancelado", "informado"]
 
 
-@router.get("")
-def listar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", db: Session = Depends(get_db)):
-    """mes no formato AAAA-MM filtra pelo vencimento. situacao=informado: o aluno disse que pagou e falta confirmar."""
+def _consulta(situacao: str, mes: str, busca: str):
+    """Mensalidades do filtro, da que vence por último para a primeira (a mesma consulta lista e exporta)."""
     pag, mat, alu, planos = tabela("pagamentos"), tabela("matriculas"), tabela("alunos"), tabela("planos")
     base = pag.join(mat, mat.c.id == pag.c.matricula_id).join(alu, alu.c.id == mat.c.aluno_id)
     q = (select(pag.c.id, alu.c.id.label("aluno_id"), alu.c.nome.label("aluno"), planos.c.nome.label("plano"),
                 pag.c.valor, pag.c.data_vencimento, pag.c.data_pagamento, pag.c.status, pag.c.forma_pagamento,
                 pag.c.informado_em, pag.c.informado_forma)
          .select_from(base.join(planos, planos.c.id == mat.c.plano_id))
-         .order_by(pag.c.data_vencimento.desc(), pag.c.id.desc()).limit(500))
+         .order_by(pag.c.data_vencimento.desc(), pag.c.id.desc()))
     if situacao == "informado":
         q = q.where(pag.c.status.in_(EM_ABERTO), pag.c.informado_em.is_not(None))
     elif situacao:
@@ -39,12 +41,15 @@ def listar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", db:
         q = q.where(func.to_char(pag.c.data_vencimento, "YYYY-MM") == mes)
     if busca.strip():
         q = q.where(alu.c.nome.ilike(f"%{busca.strip()}%"))
-    linhas = [{**dict(l._mapping), "status": str(l.status), "informado_em": utc(l.informado_em)}
-              for l in db.execute(q).all()]
+    return q
 
+
+def _resumo(db: Session) -> dict:
+    """Totais da academia inteira (não dependem do filtro nem da página)."""
+    pag = tabela("pagamentos")
     dia = hoje()
-    soma = lambda *cond: float(db.scalar(select(func.coalesce(func.sum(pag.c.valor), 0)).where(*cond)) or 0)
-    resumo = {
+    soma = lambda *cond: float(db.scalar(select(func.coalesce(func.sum(pag.c.valor), 0)).where(*cond)) or 0)  # noqa: E731
+    return {
         "recebido_mes": soma(pag.c.status == "pago", cast(pag.c.data_pagamento, Date) >= dia.replace(day=1)),
         "a_receber": soma(pag.c.status == "pendente"),
         "em_atraso": soma(pag.c.status == "atrasado"),
@@ -52,7 +57,30 @@ def listar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", db:
         "qtd_informados": db.scalar(select(func.count()).select_from(pag).where(
             pag.c.status.in_(EM_ABERTO), pag.c.informado_em.is_not(None))) or 0,
     }
-    return jsonable_encoder({"resumo": resumo, "pagamentos": linhas})
+
+
+@router.get("")
+def listar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", paginacao: Paginacao = Depends(),
+           db: Session = Depends(get_db)):
+    """mes no formato AAAA-MM filtra pelo vencimento. situacao=informado: o aluno disse que pagou e falta confirmar."""
+    linhas, total = paginar(db, _consulta(situacao, mes, busca), paginacao)
+    itens = [{**dict(l._mapping), "status": str(l.status), "informado_em": utc(l.informado_em)} for l in linhas]
+    return jsonable_encoder({"resumo": _resumo(db), **pagina(itens, total, paginacao)})
+
+
+ROTULO_STATUS = {"pendente": "Pendente", "atrasado": "Em atraso", "pago": "Pago", "cancelado": "Cancelado"}
+
+
+@router.get("/exportar.csv")
+def exportar(situacao: SituacaoPagamento = "", mes: str = "", busca: str = "", db: Session = Depends(get_db)):
+    """Todas as mensalidades do filtro (não só a página aberta), em CSV para o Excel."""
+    cabecalho = ["Aluno", "Plano", "Vencimento", "Valor (R$)", "Situação", "Pago em", "Forma de pagamento",
+                 "Informado pelo aluno em", "Forma informada"]
+    linhas = [[l.aluno, l.plano, data_br(l.data_vencimento), moeda_br(l.valor), ROTULO_STATUS.get(str(l.status), str(l.status)),
+               data_br(l.data_pagamento), l.forma_pagamento, data_br(no_fuso_da_academia(l.informado_em)), l.informado_forma]
+              for l in db.execute(_consulta(situacao, mes, busca)).all()]
+    sufixo = f"-{mes}" if re.fullmatch(r"\d{4}-\d{2}", mes) else ""
+    return resposta_csv(f"financeiro-unifit{sufixo}.csv", cabecalho, linhas)
 
 
 @router.post("/{pagamento_id}/baixa")

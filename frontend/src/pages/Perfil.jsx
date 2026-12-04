@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api, { mensagemErro } from "../api";
 import { useAuth } from "../auth.jsx";
+import ChavesApi from "../components/ChavesApi.jsx";
 import { Avatar } from "../components/Sidebar.jsx";
 import { cpfMascara, hojeISO, numeroOuNulo, telefoneMascara } from "../formato";
 
@@ -29,6 +30,7 @@ export default function Perfil() {
           <Sessao />
         </div>
       </div>
+      <ChavesApi />
     </>
   );
 }

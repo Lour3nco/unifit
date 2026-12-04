@@ -20,8 +20,8 @@ export default function BuscaAluno({ acao, versao = 0, rotulo = "Buscar aluno" }
   useEffect(() => {
     if (busca.trim().length < 2) { setLista(null); return undefined; }
     const id = setTimeout(() => {
-      api.get("/alunos", { params: { busca } })
-        .then((r) => { setErro(""); setLista(r.data.slice(0, 8)); })
+      api.get("/alunos", { params: { busca, por_pagina: 8 } })
+        .then((r) => { setErro(""); setLista(r.data.itens); })
         .catch((e) => setErro(mensagemErro(e)));
     }, 300);
     return () => clearTimeout(id);

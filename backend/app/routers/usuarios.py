@@ -7,6 +7,7 @@ from ..deps import exige_perfis
 from ..models import Usuario
 from ..perfis import normalizar_perfil, perfil_para_banco
 from ..schemas import UsuarioAlterarIn, UsuarioCriarIn, UsuarioListaOut
+from ..services import auditoria
 from ..services.alunos import vincular_aluno
 from ..services.usuarios import criar_usuario
 
@@ -24,9 +25,13 @@ def listar(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=UsuarioListaOut, status_code=status.HTTP_201_CREATED)
-def criar(dados: UsuarioCriarIn, db: Session = Depends(get_db)):
+def criar(dados: UsuarioCriarIn, db: Session = Depends(get_db), admin: Usuario = Depends(so_admin)):
     # o administrador é confiável: conta de aluno pode ser ligada à ficha pelo e-mail
-    return _out(criar_usuario(db, dados.nome, dados.email, dados.senha, dados.perfil, por_email=True))
+    u = criar_usuario(db, dados.nome, dados.email, dados.senha, dados.perfil, por_email=True)
+    # criar_usuario já confirmou a conta (e pode ligar a ficha de aluno em outro commit): o registro vem depois
+    auditoria.registrar(db, admin, auditoria.USUARIO_CRIAR, u.id, f"{u.email} como {dados.perfil}")
+    db.commit()
+    return _out(u)
 
 
 @router.patch("/{usuario_id}", response_model=UsuarioListaOut)
@@ -39,10 +44,14 @@ def alterar(usuario_id: int, dados: UsuarioAlterarIn, db: Session = Depends(get_
     if u.id == admin.id and (dados.ativo is False or dados.perfil not in (None, "administrador")):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Você não pode desativar nem rebaixar a própria conta.")
     virou_aluno = dados.perfil == "aluno" and normalizar_perfil(u.perfil) != "aluno"
+    antes = {"perfil": normalizar_perfil(u.perfil), "ativo": u.ativo}
     if dados.perfil is not None:
         u.perfil = perfil_para_banco(dados.perfil)
     if dados.ativo is not None:
         u.ativo = dados.ativo
+    depois = {"perfil": normalizar_perfil(u.perfil), "ativo": u.ativo}
+    if detalhe := auditoria.mudancas(antes, depois, {"perfil": "Perfil", "ativo": "Ativo"}):
+        auditoria.registrar(db, admin, auditoria.USUARIO_ALTERAR, u.id, f"{u.email}: {detalhe}")
     db.commit()
     db.refresh(u)
     if virou_aluno:

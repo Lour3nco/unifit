@@ -13,6 +13,7 @@
 | E-mail de acesso | Troca com a senha atual e confirmação pelo link enviado ao **novo** e-mail |
 | Senha | Troca com a senha atual. Este aparelho continua logado; os outros saem |
 | Sessão | Sair da conta |
+| Chaves de API | Criar (nome e, se quiser, data de expiração), ver a lista (começo da chave, criada em, último uso, expira em, situação) e revogar. A chave completa aparece **uma única vez**, com botão de copiar. É usada no cabeçalho `X-API-Key` por outros sistemas (SoapUI, Postman, scripts) e tem as permissões da conta |
 
 ## API
 

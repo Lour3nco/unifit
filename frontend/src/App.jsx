@@ -22,6 +22,7 @@ import Postura from "./pages/Postura.jsx";
 import Relatorios from "./pages/Relatorios.jsx";
 import Usuarios from "./pages/Usuarios.jsx";
 import Aulas from "./pages/Aulas.jsx";
+import Auditoria from "./pages/Auditoria.jsx";
 import Sidebar, { MENU } from "./components/Sidebar.jsx";
 import PageHeader from "./components/PageHeader.jsx";
 import Logo from "./components/Logo.jsx";
@@ -146,6 +147,7 @@ export default function App() {
           : atual === "Treinos" ? (usuario.perfil === "aluno" ? <MeusTreinos /> : <Treinos />)
           : atual === "Análise de postura" ? <Postura />
           : atual === "Relatórios" ? <Relatorios />
+          : atual === "Auditoria" ? <Auditoria />
           : null}
       </main>
     </div>

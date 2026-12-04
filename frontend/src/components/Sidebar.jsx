@@ -18,6 +18,7 @@ export const MENU = [
   { nome: "Análise de postura", rota: "/postura", eyebrow: "IA de vídeo", icone: "activity", perfis: ["administrador", "instrutor"] },
   { nome: "Relatórios", rota: "/relatorios", eyebrow: "Indicadores", icone: "chart", perfis: ["administrador"] },
   { nome: "Usuários", rota: "/usuarios", eyebrow: "Equipe e acessos", icone: "shield", perfis: ["administrador"] },
+  { nome: "Auditoria", rota: "/auditoria", eyebrow: "Quem fez o quê", icone: "list", perfis: ["administrador"] },
 ];
 
 // ícones de linha (traçado), 24x24, herdam currentColor
@@ -34,6 +35,7 @@ const P = {
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   id: "M3 5h18v14H3zM7 9h4M7 13h10M7 17h6",
   home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",
+  list: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
   card: "M2 7h20v10H2zM2 11h20",
 };
 
@@ -89,6 +91,7 @@ export default function Sidebar({ itens, atual, onSelecionar, aberto }) {
           </svg>
         </button>
       </div>
+      <small className="versao">UniFit v{__VERSAO__}</small>
     </aside>
   );
 }

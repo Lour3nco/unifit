@@ -1,5 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
+
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf-8"));
 
 // host: true faz o Vite escutar em toda a rede (0.0.0.0), para acessar de outro aparelho pelo IP do PC.
 // /api é repassado ao backend: o navegador fala só com o Vite (mesma origem), então funciona igual pelo
@@ -13,6 +16,7 @@ const CABECALHOS = {
 
 export default defineConfig({
   plugins: [react()],
+  define: { __VERSAO__: JSON.stringify(version) }, // aparece no rodapé do menu
   preview: { headers: CABECALHOS },
   server: {
     headers: CABECALHOS,
@@ -26,6 +30,8 @@ export default defineConfig({
         target: process.env.API_PROXY_TARGET || "http://localhost:8000",
         rewrite: (caminho) => caminho.replace(/^\/api/, ""),
         xfwd: true, // repassa o IP real do aluno (o limite de login por IP depende disso)
+        // avisa o backend que, por aqui, a API fica em /api (Swagger e openapi.json usam isso; ex.: SoapUI)
+        headers: { "X-Forwarded-Prefix": "/api" },
       },
     },
   },

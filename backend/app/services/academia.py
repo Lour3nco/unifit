@@ -35,6 +35,11 @@ def hoje() -> date:
     return datetime.now(_TZ).date()
 
 
+def no_fuso_da_academia(v: datetime | None) -> datetime | None:
+    """Um instante já lido do banco, no horário da academia (ex.: para exportar em CSV)."""
+    return utc(v).astimezone(_TZ) if v is not None else None
+
+
 def hora_local(coluna):
     """Data e hora no fuso da academia (sem fuso) de uma coluna timestamptz."""
     return func.timezone(FUSO, coluna)
@@ -171,6 +176,12 @@ def exige_plano_ativo(db: Session, plano_id) -> dict:
     if not plano:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Plano não encontrado ou inativo.")
     return dict(plano._mapping)
+
+
+def ultima_matricula_id(db: Session, aluno_id) -> int | None:
+    """Id da matrícula criada por último para o aluno (ex.: logo após criar_matricula, para a auditoria)."""
+    mat = tabela("matriculas")
+    return db.scalar(select(mat.c.id).where(mat.c.aluno_id == aluno_id).order_by(mat.c.id.desc()).limit(1))
 
 
 def criar_matricula(db: Session, aluno_id, plano_id, inicio: date | None = None, commit: bool = True) -> str:

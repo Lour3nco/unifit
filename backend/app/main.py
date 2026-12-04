@@ -8,10 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from .config import CORS_ORIGINS, DOCS_ATIVO
+from .config import CORS_ORIGINS, DOCS_ATIVO, VERSAO
 from .database import DB_SCHEMA, get_db
-from .routers import (aluno, auth, aulas, chaves, dashboard, financeiro, gestao_alunos, perfil, planos, postura,
-                      recepcao, relatorios, treinos, usuarios)
+from .prefixo_proxy import PrefixoDoProxy
+from .routers import (aluno, auditoria, auth, aulas, chaves, dashboard, financeiro, gestao_alunos, perfil, planos,
+                      postura, recepcao, relatorios, treinos, usuarios)
 from .services import rotinas
 
 log = logging.getLogger("unifit")
@@ -31,8 +32,9 @@ async def ciclo_de_vida(_app: FastAPI):
 
 # S6: com DOCS_ATIVO=false, /docs, /redoc e /openapi.json somem (o mapa completo da API fica fora do ar)
 _docs = {} if DOCS_ATIVO else {"docs_url": None, "redoc_url": None, "openapi_url": None}
-app = FastAPI(title="UniFit API", lifespan=ciclo_de_vida, **_docs)
+app = FastAPI(title="UniFit API", version=VERSAO, lifespan=ciclo_de_vida, **_docs)
 
+app.add_middleware(PrefixoDoProxy)  # /api atrás do Vite/nginx: Swagger e openapi.json com os endereços certos
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "X-API-Key"])
 
@@ -58,11 +60,11 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(aluno.router)
 app.include_router(dashboard.router)
-for r in (gestao_alunos, planos, financeiro, recepcao, treinos, postura, relatorios, chaves, aulas, perfil):
+for r in (gestao_alunos, planos, financeiro, recepcao, treinos, postura, relatorios, chaves, aulas, perfil, auditoria):
     app.include_router(r.router)
 
 
 @app.get("/saude")
 def saude(db: Session = Depends(get_db)):
     db.execute(text("select 1"))  # falha com 500 se o banco estiver inacessível
-    return {"status": "ok", "schema": DB_SCHEMA}
+    return {"status": "ok", "versao": VERSAO, "schema": DB_SCHEMA}

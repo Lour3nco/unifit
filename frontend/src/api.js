@@ -21,4 +21,16 @@ export function mensagemErro(err, padrao = "Algo deu errado. Tente novamente.") 
   return padrao;
 }
 
+/** Baixa um arquivo gerado pela API (ex.: CSV) com o token de login, salvando com o nome sugerido pelo servidor. */
+export async function baixarArquivo(rota, params, nomePadrao) {
+  const resposta = await api.get(rota, { params, responseType: "blob" });
+  const nome = /filename="([^"]+)"/.exec(resposta.headers["content-disposition"] || "")?.[1] || nomePadrao;
+  const url = URL.createObjectURL(resposta.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nome;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default api;

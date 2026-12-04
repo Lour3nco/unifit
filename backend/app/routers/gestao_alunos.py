@@ -1,9 +1,10 @@
 """Tela "Alunos" da equipe: busca, cadastro e edição, com a situação de cada aluno."""
 import re
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -11,8 +12,11 @@ from ..deps import exige_perfis
 from ..perfis import normalizar_perfil
 from ..reflexao import tabela
 from ..schemas import AlunoIn, AlunoNovoIn
+from ..services import auditoria
+from ..services.exportacao import data_br, resposta_csv
+from ..services.paginacao import Paginacao, pagina, paginar
 from ..services.academia import (EM_ABERTO, JANELA_CHECKIN, criar_matricula, exige_aluno, exige_plano_ativo, hoje,
-                                 salvar_aluno, utc)
+                                 no_fuso_da_academia, salvar_aluno, ultima_matricula_id, utc)
 
 router = APIRouter(prefix="/alunos", tags=["alunos"])
 ver = exige_perfis("administrador", "recepcao", "instrutor")
@@ -63,36 +67,97 @@ def _com_situacao(db: Session, linhas: list) -> list:
             for l in linhas]
 
 
-@router.get("")
-def listar(busca: str = "", db: Session = Depends(get_db), usuario=Depends(ver)):
-    # S10 (LGPD, minimização): o instrutor monta treinos e não precisa do CPF; não vê nem busca por ele
-    ve_cpf = normalizar_perfil(usuario.perfil) != "instrutor"
+SituacaoAluno = Literal["", "ativo", "pendente", "inativo"]
+ROTULO_SITUACAO = {"ativo": "Ativo", "pendente": "Pendente", "inativo": "Inativo"}
+
+
+def _situacao_sql(alu):
+    """(junção com a última matrícula, expressão da situação do aluno), calculada no banco para poder filtrar e
+    paginar: em atraso, ou com matrícula que não está valendo (vencida, trancada, cancelada) = "pendente"; plano
+    valendo e em dia = "ativo"; nunca matriculado = "inativo"."""
+    mat, pag = tabela("matriculas"), tabela("pagamentos")
+    dia = hoje()
+    ultima = (select(mat.c.aluno_id, mat.c.status, mat.c.data_fim).distinct(mat.c.aluno_id)
+              .order_by(mat.c.aluno_id, mat.c.data_inicio.desc(), mat.c.id.desc())).subquery()
+    em_atraso = (select(pag.c.id).select_from(pag.join(mat, mat.c.id == pag.c.matricula_id))
+                 .where(mat.c.aluno_id == alu.c.id, pag.c.status.in_(EM_ABERTO), pag.c.data_vencimento < dia)).exists()
+    vigente = (ultima.c.status == "ativa") & or_(ultima.c.data_fim.is_(None), ultima.c.data_fim >= dia)
+    situacao = case((em_atraso, "pendente"), (vigente, "ativo"), (ultima.c.status.is_not(None), "pendente"),
+                    else_="inativo")
+    return alu.outerjoin(ultima, ultima.c.aluno_id == alu.c.id), situacao
+
+
+def _consulta(busca: str, ve_cpf: bool):
+    """(consulta dos alunos que batem com a busca, já com a coluna "categoria", expressão da situação)."""
     alu = tabela("alunos")
-    q = select(alu).order_by(alu.c.nome).limit(200)
+    juncao, situacao = _situacao_sql(alu)
+    q = select(alu, situacao.label("categoria")).select_from(juncao).order_by(alu.c.nome, alu.c.id)
     termo = busca.strip()
     if termo:
         conds = [alu.c.nome.ilike(f"%{termo}%"), alu.c.email.ilike(f"%{termo}%")]
         digitos = re.sub(r"\D", "", termo)
         if digitos:
             conds.append(alu.c.numero_matricula.like(f"%{digitos}%"))
-            if ve_cpf:
+            if ve_cpf:  # S10 (LGPD, minimização): o instrutor monta treinos e não busca por CPF
                 conds.append(alu.c.cpf.like(f"%{digitos}%"))
         q = q.where(or_(*conds))
-    linhas = [dict(l._mapping) for l in db.execute(q).all()]
+    return q, situacao
+
+
+def _ve_cpf(usuario) -> bool:
+    return normalizar_perfil(usuario.perfil) != "instrutor"
+
+
+def _para_tela(db: Session, linhas, ve_cpf: bool) -> list:
+    alunos = [dict(l._mapping) for l in linhas]
     if not ve_cpf:
-        for l in linhas:
-            l["cpf"] = None
-    return jsonable_encoder(_com_situacao(db, linhas))
+        for a in alunos:
+            a["cpf"] = None
+    return [{**a, "categoria": l["categoria"]} for a, l in zip(_com_situacao(db, alunos), alunos)]
+
+
+@router.get("")
+def listar(busca: str = "", situacao: SituacaoAluno = "", paginacao: Paginacao = Depends(),
+           db: Session = Depends(get_db), usuario=Depends(ver)):
+    """Página de alunos (busca por nome, e-mail, matrícula ou CPF), com a contagem por situação da busca inteira."""
+    ve_cpf = _ve_cpf(usuario)
+    q, expr_situacao = _consulta(busca, ve_cpf)
+    busca_inteira = q.subquery()
+    por_situacao = dict(db.execute(select(busca_inteira.c.categoria, func.count())
+                                   .group_by(busca_inteira.c.categoria)).all())
+    if situacao:
+        q = q.where(expr_situacao == situacao)
+    linhas, total = paginar(db, q, paginacao)
+    contagem = {"todos": sum(por_situacao.values()), **{k: por_situacao.get(k, 0) for k in ROTULO_SITUACAO}}
+    return jsonable_encoder({**pagina(_para_tela(db, linhas, ve_cpf), total, paginacao), "contagem": contagem})
+
+
+@router.get("/exportar.csv")
+def exportar(busca: str = "", situacao: SituacaoAluno = "", db: Session = Depends(get_db), usuario=Depends(ver)):
+    """Todos os alunos da busca e do filtro (não só a página aberta), em CSV para o Excel."""
+    ve_cpf = _ve_cpf(usuario)
+    q, expr_situacao = _consulta(busca, ve_cpf)
+    if situacao:
+        q = q.where(expr_situacao == situacao)
+    alunos = _para_tela(db, db.execute(q).all(), ve_cpf)
+    cabecalho = ["Matrícula", "Nome", "E-mail", "CPF", "Telefone", "Plano", "Situação", "Vencimento", "Último check-in"]
+    linhas = [[a["numero_matricula"], a["nome"], a["email"], a["cpf"], a["telefone"], a["plano"],
+               ROTULO_SITUACAO[a["categoria"]], data_br(a["matricula_fim"]),
+               data_br(no_fuso_da_academia(a["ultimo_checkin"]))]
+              for a in alunos]
+    return resposta_csv("alunos-unifit.csv", cabecalho, linhas)
 
 
 @router.post("", status_code=201)
-def criar(dados: AlunoNovoIn, db: Session = Depends(get_db), _=Depends(editar)):
+def criar(dados: AlunoNovoIn, db: Session = Depends(get_db), autor=Depends(editar)):
     """Novo aluno já matriculado: o número de matrícula é gerado pelo banco."""
     exige_plano_ativo(db, dados.plano_id)  # valida antes de gravar o aluno
     valores = dados.model_dump(exclude={"plano_id", "data_inicio"})
     # aluno e matrícula na mesma transação: se a matrícula falhar, o aluno também não fica gravado
     aluno_id = salvar_aluno(db, {**valores, "nome": dados.nome.strip()}, commit=False)
-    criar_matricula(db, aluno_id, dados.plano_id, dados.data_inicio, commit=False)
+    plano = criar_matricula(db, aluno_id, dados.plano_id, dados.data_inicio, commit=False)
+    auditoria.registrar(db, autor, auditoria.MATRICULA_CRIAR, ultima_matricula_id(db, aluno_id),
+                        f"{dados.nome.strip()} (aluno novo) no plano {plano}")
     db.commit()
     return jsonable_encoder(_com_situacao(db, [exige_aluno(db, aluno_id)])[0])
 

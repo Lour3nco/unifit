@@ -57,14 +57,23 @@ export default function Relatorios() {
   const totalRetornos = r.mensal.reduce((s, m) => s + m.retornos, 0);
   const totalVigentes = r.por_plano.reduce((s, p) => s + p.alunos, 0);
 
+  const periodo = `Últimos ${meses} meses (${MES(r.mensal[0].mes)} a ${MES(r.mensal[r.mensal.length - 1].mes)})`;
+
   return (
     <>
-      <div className="toolbar">
+      {/* cabeçalho que só aparece no PDF: o menu e os botões da tela somem na impressão */}
+      <div className="so-impressao cabecalho-impressao">
+        <strong>UniFit · Relatórios gerenciais</strong>
+        <span>{periodo} · gerado em {new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
+      </div>
+      <div className="toolbar nao-imprimir">
         <label className="inline">Período
           <select value={meses} onChange={(e) => setMeses(Number(e.target.value))}>
             <option value={3}>Últimos 3 meses</option><option value={6}>Últimos 6 meses</option><option value={12}>Últimos 12 meses</option>
           </select>
         </label>
+        {/* PDF pelo navegador: na janela de impressão, escolha "Salvar como PDF" (ver docs/melhorias-sprint07.md, item 1) */}
+        <button className="btn-sec" type="button" onClick={() => window.print()}>Exportar PDF</button>
       </div>
       <div className="err" role="alert">{erro}</div>
 
@@ -139,7 +148,7 @@ export default function Relatorios() {
             <small className="hint">{r.evasao.data ? `Último cálculo em ${data(r.evasao.data)}` : "Ainda não calculado."} Usa frequência
               (proporcional ao tempo de casa), dias sem treinar, atrasos, tempo de casa e valor mensal do plano de cada aluno com plano vigente.</small>
           </div>
-          <button className="btn" type="button" onClick={calcularEvasao} disabled={calculando}>
+          <button className="btn nao-imprimir" type="button" onClick={calcularEvasao} disabled={calculando}>
             {calculando ? "Calculando..." : "Calcular agora"}</button>
         </div>
         {msg && <div className="okmsg" role="status" style={{ marginBottom: 8 }}>{msg}</div>}

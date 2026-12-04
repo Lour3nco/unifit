@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../api";
+import Paginacao from "../components/Paginacao.jsx";
 import { useAuth } from "../auth.jsx";
 import BuscaAluno, { SituacaoAluno } from "../components/BuscaAluno.jsx";
 import PageHeader from "../components/PageHeader.jsx";
@@ -163,24 +164,26 @@ function NovaMatricula({ planos, onMatriculou }) {
 function ListaMatriculas({ versao }) {
   const [situacao, setSituacao] = useState("ativa");
   const [busca, setBusca] = useState("");
-  const [lista, setLista] = useState(null);
+  const [r, setR] = useState(null); // { itens, total, pagina, por_pagina }
+  const [pagina, setPagina] = useState(1);
   const [erro, setErro] = useState("");
   const [msg, setMsg] = useState("");
 
-  const carregar = () =>
-    api.get("/matriculas", { params: { situacao, busca } }).then((r) => setLista(r.data)).catch((e) => setErro(mensagemErro(e)));
+  const carregar = () => api.get("/matriculas", { params: { situacao, busca, pagina, por_pagina: 20 } })
+    .then((x) => setR(x.data)).catch((e) => setErro(mensagemErro(e)));
 
+  useEffect(() => { setPagina(1); }, [situacao, busca]);
   useEffect(() => {
     const id = setTimeout(carregar, 300);
     return () => clearTimeout(id);
-  }, [situacao, busca, versao]);
+  }, [situacao, busca, pagina, versao]);
 
   async function mudar(m, status, aviso) {
     if (aviso && !window.confirm(aviso)) return;
     setErro(""); setMsg("");
     try {
-      const { data: r } = await api.patch(`/matriculas/${m.id}`, { status });
-      setMsg(r.mensagem);
+      const { data: resposta } = await api.patch(`/matriculas/${m.id}`, { status });
+      setMsg(resposta.mensagem);
       carregar();
     } catch (err) {
       setErro(mensagemErro(err));
@@ -202,7 +205,7 @@ function ListaMatriculas({ versao }) {
         <table className="t">
           <thead><tr><th>Aluno</th><th>Plano</th><th>Início</th><th>Fim</th><th>Situação</th><th></th></tr></thead>
           <tbody>
-            {(lista || []).map((m) => {
+            {(r?.itens || []).map((m) => {
               const st = m.status === "ativa" && !m.vigente ? "vencida" : m.status;
               return (
                 <tr key={m.id}>
@@ -223,10 +226,11 @@ function ListaMatriculas({ versao }) {
                 </tr>
               );
             })}
-            {lista && lista.length === 0 && <tr><td colSpan="6" className="vazio">Nenhuma matrícula neste filtro.</td></tr>}
+            {r && r.itens.length === 0 && <tr><td colSpan="6" className="vazio">Nenhuma matrícula neste filtro.</td></tr>}
           </tbody>
         </table>
       </div>
+      {r && <Paginacao pagina={r.pagina} porPagina={r.por_pagina} total={r.total} rotulo="matrículas" onMudar={setPagina} />}
     </section>
   );
 }

@@ -13,8 +13,10 @@ from ..models import Usuario
 from ..reflexao import tabela
 from ..schemas import AssinarPlanoIn, DadosAlunoIn, PagarIn, ReservaIn, SessaoIn
 from ..services import aulas as aulas_svc
+from ..services import auditoria
 from ..services.academia import (FORMAS, checkin_aberto, criar_matricula, exige_acesso, informar_pagamento,
-                                 planos_ativos, registrar_entrada, registrar_saida, salvar_aluno, utc)
+                                 planos_ativos, registrar_entrada, registrar_saida, salvar_aluno,
+                                 ultima_matricula_id, utc)
 from ..services.alunos import aluno_do_usuario
 from ..services.registros import evolucao_do_aluno, excluir_sessao, registrar_sessao, sessoes_do_aluno
 
@@ -208,7 +210,11 @@ def planos_disponiveis(db: Session = Depends(get_db), _=Depends(so_aluno)):
 
 @router.post("/matricula", status_code=status.HTTP_201_CREATED)
 def assinar_plano(dados: AssinarPlanoIn, db: Session = Depends(get_db), usuario: Usuario = Depends(so_aluno)):
-    nome = criar_matricula(db, _aluno(db, usuario)["id"], dados.plano_id)
+    aluno_id = _aluno(db, usuario)["id"]
+    nome = criar_matricula(db, aluno_id, dados.plano_id, commit=False)
+    auditoria.registrar(db, usuario, auditoria.MATRICULA_CRIAR, ultima_matricula_id(db, aluno_id),
+                        f"{usuario.nome} contratou o plano {nome} pelo app")
+    db.commit()
     return {"mensagem": f"Plano {nome} contratado. Pague a primeira mensalidade para concluir."}
 
 

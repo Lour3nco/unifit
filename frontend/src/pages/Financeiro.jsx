@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import api, { mensagemErro } from "../api";
+import api, { baixarArquivo, mensagemErro } from "../api";
+import Paginacao from "../components/Paginacao.jsx";
 import { data, dataHora, moeda } from "../formato";
 
 const FILTROS = [["", "Todas"], ["informado", "Informadas pelo aluno"], ["pendente", "Pendentes"], ["atrasado", "Em atraso"],
@@ -7,6 +8,7 @@ const FILTROS = [["", "Todas"], ["informado", "Informadas pelo aluno"], ["penden
 const ROTULO = { pendente: "Pendente", atrasado: "Em atraso", pago: "Pago", cancelado: "Cancelado" };
 const FORMAS = [["dinheiro", "Dinheiro"], ["pix", "Pix"], ["cartao", "Cartão de crédito"], ["boleto", "Boleto"]];
 // o informe do aluno vem com o nome da forma ("Pix"); a baixa usa a chave ("pix")
+const POR_PAGINA = 20;
 const formaDoInforme = (nome) => (FORMAS.find(([, n]) => n === nome) || FORMAS[0])[0];
 
 export default function Financeiro() {
@@ -19,14 +21,25 @@ export default function Financeiro() {
   const [recebendo, setRecebendo] = useState(null); // id da mensalidade com a forma de pagamento aberta
   const [forma, setForma] = useState("dinheiro");
   const [historico, setHistorico] = useState(null); // mensalidade com o histórico (auditoria) aberto
+  const [pagina, setPagina] = useState(1);
 
-  const carregar = () =>
-    api.get("/pagamentos", { params: { situacao, mes, busca } }).then((x) => setR(x.data)).catch((e) => setErro(mensagemErro(e)));
+  const carregar = () => api.get("/pagamentos", { params: { situacao, mes, busca, pagina, por_pagina: POR_PAGINA } })
+    .then((x) => setR(x.data)).catch((e) => setErro(mensagemErro(e)));
 
+  useEffect(() => { setPagina(1); }, [situacao, mes, busca]);
   useEffect(() => {
     const id = setTimeout(carregar, 300);
     return () => clearTimeout(id);
-  }, [situacao, mes, busca]);
+  }, [situacao, mes, busca, pagina]);
+
+  async function exportar() {
+    setErro("");
+    try {
+      await baixarArquivo("/pagamentos/exportar.csv", { situacao, mes, busca }, "financeiro-unifit.csv");
+    } catch (e) {
+      setErro(mensagemErro(e));
+    }
+  }
 
   async function acao(fn) {
     setErro(""); setMsg("");
@@ -56,7 +69,11 @@ export default function Financeiro() {
       </div>
 
       <section className="card" style={{ marginTop: 14 }}>
-        <h3>Mensalidades</h3>
+        <div className="card-topo">
+          <h3 style={{ margin: 0 }}>Mensalidades</h3>
+          <button className="btn-sec" type="button" onClick={exportar} disabled={!r}
+            title="Exporta todas as mensalidades do filtro, não só a página aberta">Exportar CSV</button>
+        </div>
         <div className="toolbar">
           <select value={situacao} onChange={(e) => setSituacao(e.target.value)} aria-label="Filtrar por situação">
             {FILTROS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
@@ -70,7 +87,7 @@ export default function Financeiro() {
           <table className="t">
             <thead><tr><th>Aluno</th><th>Plano</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Pago em</th><th></th></tr></thead>
             <tbody>
-              {(r?.pagamentos || []).map((p) => {
+              {(r?.itens || []).map((p) => {
                 const aberto = p.status === "pendente" || p.status === "atrasado";
                 return (
                   <tr key={p.id}>
@@ -123,10 +140,11 @@ export default function Financeiro() {
                   </tr>
                 );
               })}
-              {r && r.pagamentos.length === 0 && <tr><td colSpan="7" className="vazio">Nenhuma mensalidade neste filtro.</td></tr>}
+              {r && r.itens.length === 0 && <tr><td colSpan="7" className="vazio">Nenhuma mensalidade neste filtro.</td></tr>}
             </tbody>
           </table>
         </div>
+        {r && <Paginacao pagina={r.pagina} porPagina={r.por_pagina} total={r.total} rotulo="mensalidades" onMudar={setPagina} />}
         <p className="hint">Sem integração com banco ou maquininha: confira o recebimento antes de confirmar um pagamento informado pelo aluno.</p>
       </section>
       {historico && <ModalHistorico pagamento={historico} onFechar={() => setHistorico(null)} />}

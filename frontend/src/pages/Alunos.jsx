@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import api, { mensagemErro } from "../api";
+import api, { baixarArquivo, mensagemErro } from "../api";
 import { useAuth } from "../auth.jsx";
 import PageHeader from "../components/PageHeader.jsx";
+import Paginacao from "../components/Paginacao.jsx";
 import { cpfMascara, data, dataHora, hojeISO, moeda, numeroOuNulo } from "../formato";
 
 const VAZIO = { nome: "", email: "", cpf: "", data_nascimento: "", sexo: "", telefone: "", altura_cm: "", peso_kg: "" };
@@ -13,17 +14,11 @@ const paraForm = (a) => ({
 });
 
 const iniciais = (nome) => (nome || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
-const categoria = (a) => (a.atrasados > 0 ? "pendente" : a.vigente ? "ativo" : a.matricula_status ? "pendente" : "inativo");
+// a situação (categoria) vem calculada do servidor, que também filtra e pagina por ela
 const ROTULO = { ativo: "Ativo", pendente: "Pendente", inativo: "Inativo" };
-// S8 (injeção de fórmula no CSV): o nome é digitado pelo próprio aluno no cadastro público. Um nome como
-// =HYPERLINK(...) viraria fórmula ao abrir o arquivo no Excel. O apóstrofo faz a célula ser lida como texto.
-// Números e telefones (+55 11 9...) ficam como estão.
-const celulaSegura = (valor) => {
-  const s = String(valor ?? "");
-  return /^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().-]+$/.test(s) ? `'${s}` : s;
-};
-const FILTROS = [["todos", "Todos"], ["ativo", "Ativos"], ["pendente", "Pendentes"], ["inativo", "Inativos"]];
-const PAGINA = 8;
+const FILTROS = [["", "Todos", "todos"], ["ativo", "Ativos", "ativo"], ["pendente", "Pendentes", "pendente"],
+  ["inativo", "Inativos", "inativo"]];
+const POR_PAGINA = 10;
 
 export default function Alunos() {
   const { usuario } = useAuth();
@@ -32,55 +27,45 @@ export default function Alunos() {
   const { state: atalho, pathname } = useLocation();
   const navegar = useNavigate();
   const [busca, setBusca] = useState(atalho?.busca || "");
-  const [filtro, setFiltro] = useState("todos");
+  const [situacao, setSituacao] = useState("");
   const [pagina, setPagina] = useState(1);
-  const [lista, setLista] = useState(null);
+  const [r, setR] = useState(null); // { itens, total, pagina, por_pagina, contagem }
   const [erro, setErro] = useState("");
   const [editando, setEditando] = useState(atalho?.novoAluno && podeEditar ? "novo" : null);
   useEffect(() => { // recarregar a página não repete o atalho
     if (atalho) navegar(pathname, { replace: true, state: null });
   }, []);
 
-  const carregar = (termo) =>
-    api.get("/alunos", { params: { busca: termo } }).then((r) => setLista(r.data)).catch((e) => setErro(mensagemErro(e)));
+  const carregar = () => api.get("/alunos", { params: { busca, situacao, pagina, por_pagina: POR_PAGINA } })
+    .then((x) => { setErro(""); setR(x.data); }).catch((e) => setErro(mensagemErro(e)));
 
-  useEffect(() => {
-    const id = setTimeout(() => carregar(busca), 300);
+  useEffect(() => { setPagina(1); }, [busca, situacao]);
+  useEffect(() => { // espera parar de digitar antes de buscar
+    const id = setTimeout(carregar, 300);
     return () => clearTimeout(id);
-  }, [busca]);
+  }, [busca, situacao, pagina]);
 
-  useEffect(() => { setPagina(1); }, [filtro, busca]);
-
-  function salvo(aluno) {
-    setLista((l) => (l.some((x) => x.id === aluno.id) ? l.map((x) => (x.id === aluno.id ? aluno : x)) : [aluno, ...l]));
+  function salvo() {
     setEditando(null);
+    carregar(); // a situação e a ordem do aluno salvo vêm do servidor
   }
 
-  const filtrada = useMemo(
-    () => (lista || []).filter((a) => filtro === "todos" || categoria(a) === filtro),
-    [lista, filtro],
-  );
-  const totalPaginas = Math.max(1, Math.ceil(filtrada.length / PAGINA));
-  const visiveis = filtrada.slice((pagina - 1) * PAGINA, pagina * PAGINA);
-  const ativos = (lista || []).filter((a) => categoria(a) === "ativo").length;
-  const alunoEditado = lista?.find((a) => a.id === editando);
-
-  function exportar() {
-    const linhas = [["Matrícula", "Nome", "E-mail", "CPF", "Telefone", "Plano", "Situação", "Vencimento", "Último check-in"]];
-    filtrada.forEach((a) => linhas.push([a.numero_matricula, a.nome, a.email || "", a.cpf ? cpfMascara(a.cpf) : "",
-      a.telefone || "", a.plano || "", ROTULO[categoria(a)], a.matricula_fim ? data(a.matricula_fim) : "",
-      a.ultimo_checkin ? dataHora(a.ultimo_checkin) : ""]));
-    const csv = linhas.map((l) => l.map((c) => `"${celulaSegura(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = "alunos-unifit.csv"; a.click();
-    URL.revokeObjectURL(url);
+  async function exportar() {
+    setErro("");
+    try {
+      await baixarArquivo("/alunos/exportar.csv", { busca, situacao }, "alunos-unifit.csv");
+    } catch (e) {
+      setErro(mensagemErro(e));
+    }
   }
+
+  const alunoEditado = r?.itens.find((a) => a.id === editando);
 
   return (
     <>
-      <PageHeader eyebrow={`Cadastro${lista ? ` · ${ativos} ativos` : ""}`} title="Alunos">
-        <button className="btn-sec" type="button" onClick={exportar} disabled={!lista}>Exportar</button>
+      <PageHeader eyebrow={`Cadastro${r ? ` · ${r.contagem.ativo} ativos` : ""}`} title="Alunos">
+        <button className="btn-sec" type="button" onClick={exportar} disabled={!r}
+          title="Exporta todos os alunos da busca e do filtro, não só a página aberta">Exportar CSV</button>
         {podeEditar && <button className="btn" type="button" onClick={() => setEditando("novo")}>+ Novo aluno</button>}
       </PageHeader>
 
@@ -92,23 +77,25 @@ export default function Alunos() {
         <div className="searchbox" style={{ flex: "1 1 280px" }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nome, CPF ou e-mail" aria-label="Buscar aluno" />
+            placeholder="Buscar por nome, e-mail, CPF ou matrícula" aria-label="Buscar aluno" />
         </div>
         <div className="seg" role="tablist" aria-label="Filtrar por situação">
-          {FILTROS.map(([v, r]) => (
-            <button key={v} role="tab" aria-selected={filtro === v} onClick={() => setFiltro(v)}>{r}</button>
+          {FILTROS.map(([valor, rotulo, chave]) => (
+            <button key={chave} role="tab" aria-selected={situacao === valor} onClick={() => setSituacao(valor)}>
+              {rotulo}{r ? ` (${r.contagem[chave]})` : ""}
+            </button>
           ))}
         </div>
       </div>
 
       <section className="card">
         <div className="err" role="alert">{erro}</div>
-        {!lista ? <p className="hint">Carregando...</p> : (
+        {!r ? <p className="hint">Carregando...</p> : (
           <div className="tablewrap">
             <table className="t">
               <thead><tr><th>Aluno</th><th>Plano</th><th>Último check-in</th><th>Vencimento</th><th>Status</th><th></th></tr></thead>
               <tbody>
-                {visiveis.map((a) => (
+                {r.itens.map((a) => (
                   <tr key={a.id}>
                     <td>
                       <div className="avatar-cel">
@@ -122,38 +109,20 @@ export default function Alunos() {
                     <td>{a.plano || "—"}</td>
                     <td>{a.ultimo_checkin ? dataHora(a.ultimo_checkin) : "—"}</td>
                     <td>{a.matricula_fim ? data(a.matricula_fim) : "—"}</td>
-                    <td><span className={`chip ${categoria(a)}`}>{ROTULO[categoria(a)]}</span></td>
+                    <td><span className={`chip ${a.categoria}`}>{ROTULO[a.categoria]}</span></td>
                     <td style={{ textAlign: "right" }}>
-                      {podeEditar && <button type="button" className="rowmenu" aria-label="Editar aluno" onClick={() => setEditando(a.id)}>•••</button>}
+                      {podeEditar && <button type="button" className="rowmenu" aria-label={`Editar ${a.nome}`} onClick={() => setEditando(a.id)}>•••</button>}
                     </td>
                   </tr>
                 ))}
-                {filtrada.length === 0 && <tr><td colSpan="6" className="vazio">Nenhum aluno encontrado.</td></tr>}
+                {r.itens.length === 0 && <tr><td colSpan="6" className="vazio">Nenhum aluno encontrado.</td></tr>}
               </tbody>
             </table>
           </div>
         )}
       </section>
 
-      {lista && filtrada.length > 0 && (
-        <div className="toolbar" style={{ justifyContent: "space-between", marginTop: 16 }}>
-          <span className="hint">
-            Mostrando {(pagina - 1) * PAGINA + 1}–{Math.min(pagina * PAGINA, filtrada.length)} de {filtrada.length} alunos
-          </span>
-          <div className="paginacao">
-            <button type="button" onClick={() => setPagina((p) => Math.max(1, p - 1))} disabled={pagina === 1} aria-label="Anterior">‹</button>
-            {Array.from({ length: totalPaginas }, (_, i) => i + 1)
-              .filter((n) => n === 1 || n === totalPaginas || Math.abs(n - pagina) <= 1)
-              .map((n, i, arr) => (
-                <span key={n} style={{ display: "contents" }}>
-                  {i > 0 && n - arr[i - 1] > 1 && <button type="button" disabled>…</button>}
-                  <button type="button" aria-current={n === pagina} onClick={() => setPagina(n)}>{n}</button>
-                </span>
-              ))}
-            <button type="button" onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))} disabled={pagina === totalPaginas} aria-label="Próxima">›</button>
-          </div>
-        </div>
-      )}
+      {r && <Paginacao pagina={r.pagina} porPagina={r.por_pagina} total={r.total} rotulo="alunos" onMudar={setPagina} />}
     </>
   );
 }

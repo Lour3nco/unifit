@@ -1,0 +1,675 @@
+% =============================================================
+%  Documentação de Sprint — UniFit — Sprint 07
+%  "Sistema quase completo"
+%  Compilar com pdflatex (2x para o sumário). Funciona no Overleaf.
+%  Evidências: coloque os prints em imagens/sprint07/ (ou em imagens/)
+%  com os nomes indicados em cada \evidencia{...}; enquanto faltarem,
+%  aparece uma caixa cinza no lugar. No PDF final, una as Sprints
+%  anteriores antes deste documento (exigência do Teams).
+% =============================================================
+\documentclass[11pt,a4paper,final]{article}
+
+% ---------- Idioma e codificação ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ---------- Tabelas, cores, símbolos ----------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xltabular}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,backgrounds}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small]{caption}
+\graphicspath{{imagens/}{imagens/sprint07/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Paleta ----------
+\definecolor{azul}{HTML}{2B50AA}
+\definecolor{cinza}{HTML}{F2F2F2}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{codbg}{HTML}{F6F8FA}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small UniFit — Documentação de Sprint}
+\rhead{\small Sprint 07}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Comandos auxiliares ----------
+\newcommand{\ok}{\textcolor{verde}{\ding{51}}}
+\newcommand{\nao}{---}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\preencher}[1]{\textit{\textcolor{gray}{#1}}}
+\renewcommand{\arraystretch}{1.25}
+
+% tamanho máximo dos prints: cabem na largura do texto e ocupam no máximo ~1/3 da página
+\newlength{\evidW}\newlength{\evidH}
+\AtBeginDocument{\setlength{\evidW}{0.82\textwidth}\setlength{\evidH}{0.32\textheight}}
+\setlength{\fboxsep}{1pt}
+\captionsetup{font=small,skip=4pt}
+
+% \evidencia{arquivo}{legenda}{rótulo}: usa o print se existir; senão mostra caixa de aviso
+\newcommand{\evidencia}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{imagens/sprint07/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/sprint07/#1}}%
+    }{\IfFileExists{imagens/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/#1}}%
+    }{%
+      \fcolorbox{gray!60}{cinza}{\parbox[c][2.4cm][c]{0.8\textwidth}{\centering
+        \preencher{Inserir print: \texttt{imagens/sprint07/\detokenize{#1}}}}}%
+    }}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codbg},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {º}{{\textordmasculine}}1
+}
+
+% =============================================================
+
+% =============================================================
+\begin{document}
+
+% ---------- Capa ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries\color{azul} UniFit\par}
+  \vspace{0.6cm}
+  {\LARGE Documentação de Sprint\par}
+  \vspace{0.3cm}
+  {\Large Sprint 07 --- Sistema quase completo\par}
+  \vspace{1.2cm}
+  {\large Sistema de gestão de academia com previsão de evasão\\
+  e análise de postura por vídeo\par}
+  \vspace{0.8cm}
+  {\small\textbf{Stack:} React + Vite $\cdot$ FastAPI $\cdot$ PostgreSQL (Supabase) $\cdot$ PyTorch\par}
+  \vfill
+  \begin{tabular}{>{\bfseries}l l}
+    \toprule
+    Instituição / Curso & \textbf{UNINASSAU - RECIFE / CIEN. DA COMPUTAÇÃO} \\
+    Disciplina          & \textbf{FABRICA DE SOFTWARE} \\
+    Grupo               & \preencher{Nº do grupo} --- \textbf{UniFit} \\
+    Equipe              & \textbf{Lucas Lourenço, Amhos Cezar, Carlos Guilherme, Vitor Lima} \\
+    Scrum Master        & \preencher{Nome do líder} \\
+    Entrega             & \textbf{Sprint 07 --- data-limite: 24/10} \\
+    Repositório         & \cod{github.com/Lour3nco/unifit} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+% =============================================================
+\section{Escopo da Sprint}
+
+A Sprint 07 aproxima o UniFit da conclusão funcional. Ela consolida os recursos de \textbf{consulta, análise e
+acompanhamento} das informações sobre os módulos já entregues:
+\begin{itemize}
+  \item gestão de alunos, planos, matrículas e financeiro (Sprint 04);
+  \item treinos e evolução do aluno (Sprint 05);
+  \item aulas e agenda (Sprint 06);
+  \item inteligência artificial de evasão e de postura.
+\end{itemize}
+
+Este documento descreve a versão \textbf{V1.0.2}, publicada no GitHub (commit \cod{4aac9c2}, 02/12/2026). Tudo o
+que aparece aqui está implementado e roda nessa versão. Não há protótipos nem telas apenas desenhadas.
+
+\subsection{Checklist das entregas obrigatórias}
+
+\begin{center}
+\begin{tabular}{c l l}
+  \toprule
+  & \textbf{Entrega} & \textbf{Onde está no documento} \\
+  \midrule
+  \ok & 1. Dashboard funcional com dados reais & Seção~\ref{sec:dashboard} \\
+  \ok & 2. Relatórios & Seção~\ref{sec:relatorios} \\
+  \ok & 3. Pesquisas & Seção~\ref{sec:pesquisas} \\
+  \ok & 4. Filtros & Seção~\ref{sec:filtros} \\
+  \ok & 5. Exportação (CSV da lista de alunos) e justificativa do que não exporta & Seção~\ref{sec:exportacao} \\
+  \ok & 6. Logs e histórico de operações & Seção~\ref{sec:logs} \\
+  \ok & Integração com os módulos anteriores & Seção~\ref{sec:integracao} \\
+  \ok & Repositório GitHub atualizado & Seção~\ref{sec:repo} \\
+  \ok & Dificuldades e próximos passos & Seção~\ref{sec:proximos} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quem vê cada recurso}
+
+O acesso é verificado no backend (\cod{exige\_perfis}), não só escondido no menu. Uma chamada direta à API por
+um perfil sem permissão recebe \cod{403}.
+
+\begin{center}
+\small
+\begin{tabular}{l c c c c}
+  \toprule
+  \textbf{Recurso} & \textbf{Administrador} & \textbf{Recepção} & \textbf{Instrutor} & \textbf{Aluno} \\
+  \midrule
+  Dashboard                         & \ok & \ok & \ok & \nao \\
+  Relatórios                        & \ok & \nao & \nao & \nao \\
+  Pesquisa e filtro de alunos       & \ok & \ok & \ok\textsuperscript{1} & \nao \\
+  Exportação CSV de alunos          & \ok & \ok & \ok\textsuperscript{1} & \nao \\
+  Financeiro (pesquisa, filtros e histórico) & \ok & \ok & \nao & \nao \\
+  Matrículas (pesquisa e filtro)    & \ok & \ok & \nao & \nao \\
+  Histórico de análises de postura  & \ok & \nao & \ok & \nao \\
+  Próprio histórico (check-ins, treinos, aulas, pagamentos) & \nao & \nao & \nao & \ok \\
+  \bottomrule
+\end{tabular}
+
+\footnotesize\textsuperscript{1} O instrutor não vê nem pesquisa por CPF (minimização de dados, LGPD).
+\end{center}
+
+
+% =============================================================
+\section{Dashboard}\label{sec:dashboard}
+
+O Dashboard é a tela inicial da equipe (administrador, recepção e instrutor). Os números são calculados
+\textbf{na hora}, direto do banco, a cada abertura da tela (\cod{GET /dashboard}). Não há valores fixos nem cache.
+
+\subsection{Indicadores}
+
+\begin{xltabular}{\textwidth}{R{3.4cm} Y}
+  \toprule
+  \textbf{Indicador} & \textbf{Como é calculado} \\
+  \midrule
+  \endhead
+  Alunos ativos & Alunos distintos com matrícula \cod{ativa} e data de fim vazia ou a partir de hoje. Matrícula
+  ``ativa'' já vencida não conta. \\
+  Check-ins hoje & Entradas registradas hoje, no fuso da academia. \\
+  Aulas hoje & Aulas ativas da grade no dia da semana atual, as reservas feitas para hoje e a ocupação das vagas
+  (reservas $\div$ soma das capacidades). \\
+  Receita do mês & Soma das mensalidades \cod{pago} com data de pagamento no mês corrente. \\
+  Inadimplência & Percentual dos alunos com matrícula ativa que têm mensalidade vencida e não paga. Abaixo, a
+  quantidade de mensalidades em atraso. \\
+  Check-ins nos últimos 7 dias & Gráfico de barras com as entradas por dia, de seis dias atrás até hoje. \\
+  Alunos em risco de evasão & Os 5 maiores riscos do último cálculo da rede neural de evasão, com barra colorida
+  (verde, amarelo a partir de 55\%, vermelho a partir de 70\%). \\
+  Velocidade de inferência & Comparativo CPU $\times$ GPU com 100 mil alunos (RF12). Só aparece quando a variável
+  \cod{BENCHMARK\_ATIVO} está ligada, para não pesar em produção. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Atalhos para a tomada de decisão}
+
+\begin{itemize}
+  \item \textbf{Busca no topo:} o texto digitado e o Enter abrem a tela \emph{Alunos} já filtrada (nome, e-mail
+        ou matrícula).
+  \item \textbf{+ Novo aluno} (administrador e recepção): abre \emph{Alunos} com o formulário de cadastro aberto.
+  \item Recarregar a página não repete o atalho.
+\end{itemize}
+
+\subsection{Evidências}
+
+\evidencia{s07_dashboard.png}{Dashboard com os indicadores calculados a partir do banco.}{fig:dash}
+\evidencia{s07_dashboard_risco.png}{Gráfico de check-ins dos últimos 7 dias e alunos em risco de evasão.}{fig:dashrisco}
+\evidencia{s07_dashboard_busca.png}{Busca do Dashboard abrindo a tela Alunos já filtrada.}{fig:dashbusca}
+
+
+% =============================================================
+\section{Relatórios}\label{sec:relatorios}
+
+A tela \emph{Relatórios} é exclusiva do administrador (\cod{GET /relatorios?meses=N}). Ela reúne, em uma única
+consulta, os relatórios gerenciais da academia. O período escolhido (3, 6 ou 12 meses; a API aceita de 1 a 24)
+vale para todos os relatórios por período.
+
+\begin{xltabular}{\textwidth}{R{3.6cm} Y R{3.2cm}}
+  \toprule
+  \textbf{Relatório} & \textbf{O que apresenta} & \textbf{Regra de negócio} \\
+  \midrule
+  \endhead
+  Resumo do período & Receita, novos alunos (e ex-alunos que voltaram), alunos com plano vigente e check-ins. &
+  Renovação automática não conta como novo aluno. \\
+  Receita recebida por mês & Gráfico de barras da receita paga em cada mês. & Só mensalidades \cod{pago}. \\
+  Novos alunos por mês & Primeira matrícula de cada aluno, mês a mês. & Retorno de ex-aluno é contado à parte. \\
+  Check-ins por dia da semana & Gráfico de Seg a Dom. & Fuso da academia. \\
+  Check-ins por horário & Entradas por hora, das 5h às 23h. & Mostra os horários de pico. \\
+  Presenças em aulas por mês & Presenças e reservas por mês. & Só aulas que já aconteceram. \\
+  Aulas mais procuradas & Reservas, presenças e percentual de comparecimento por aula. & Só aulas que já
+  aconteceram. \\
+  Matrículas por situação & Ativas, vencidas, trancadas, encerradas e canceladas. & ``Ativa'' com data de fim
+  passada aparece como vencida. \\
+  Planos vigentes & Alunos e valor somado por plano. & Só matrículas vigentes hoje. \\
+  Risco de evasão & Os 20 alunos com maior probabilidade, com a data do último cálculo. O botão \emph{Calcular agora}
+  roda a rede neural e grava o resultado. & Entradas: frequência proporcional ao tempo de casa, dias sem treinar,
+  atrasos, tempo de casa e valor mensal. \\
+  Inadimplentes & Até 30 alunos, com número de mensalidades em atraso, total devido e desde quando. & Ordenado
+  pelo maior valor devido. \\
+  Sem treinar há 14 dias ou mais & Até 30 alunos com plano vigente, com último check-in e dias parado. & Quem
+  nunca fez check-in aparece primeiro. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Evidências}
+
+\evidencia{s07_relatorios_resumo.png}{Relatórios: resumo do período e gráficos de receita, novos alunos e check-ins.}{fig:rel1}
+\evidencia{s07_relatorios_aulas.png}{Relatórios: presenças em aulas, aulas mais procuradas, matrículas por situação e planos vigentes.}{fig:rel2}
+\evidencia{s07_relatorios_evasao.png}{Relatórios: risco de evasão após \emph{Calcular agora}, inadimplentes e alunos sem treinar.}{fig:rel3}
+
+
+% =============================================================
+\section{Pesquisas}\label{sec:pesquisas}
+
+As pesquisas são feitas no \textbf{banco}, pelo backend, e não apenas na lista já carregada na tela. Os termos
+são passados como parâmetros da consulta (SQLAlchemy). Não há concatenação de texto no SQL. A busca ignora
+maiúsculas e minúsculas (\cod{ILIKE}).
+
+\begin{xltabular}{\textwidth}{R{2.6cm} R{3.4cm} Y}
+  \toprule
+  \textbf{Tela} & \textbf{Endpoint} & \textbf{Critérios} \\
+  \midrule
+  \endhead
+  Alunos & \cod{GET /alunos?busca=} & Nome, e-mail, número de matrícula e CPF. Se o termo tiver dígitos, procura também
+  na matrícula e no CPF; o instrutor não pesquisa por CPF. A tela espera 300\,ms depois da última tecla antes de
+  consultar. \\
+  Dashboard & (abre \emph{Alunos}) & O Enter leva o texto para a tela \emph{Alunos}, que já abre filtrada. \\
+  Busca de aluno (aulas, treinos, check-in, postura) & \cod{GET /alunos?busca=} & Componente \cod{BuscaAluno},
+  reaproveitado em várias telas. Começa a partir de 2 caracteres. \\
+  Financeiro & \cod{GET /pagamentos?busca=} & Nome do aluno, combinado com os filtros de situação e mês. \\
+  Matrículas & \cod{GET /matriculas?busca=} & Nome do aluno, combinado com o filtro de situação. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Evidências}
+
+\evidencia{s07_pesquisa_alunos.png}{Pesquisa de alunos por parte do nome.}{fig:pesq1}
+\evidencia{s07_pesquisa_matricula.png}{Pesquisa de alunos pelo número de matrícula.}{fig:pesq2}
+\evidencia{s07_pesquisa_financeiro.png}{Pesquisa por nome do aluno na tela Financeiro.}{fig:pesq3}
+
+
+% =============================================================
+\section{Filtros}\label{sec:filtros}
+
+\begin{xltabular}{\textwidth}{R{2.4cm} R{3.6cm} Y}
+  \toprule
+  \textbf{Tela} & \textbf{Filtro} & \textbf{Funcionamento} \\
+  \midrule
+  \endhead
+  Alunos & Situação: Todos, Ativos, Pendentes, Inativos & \emph{Pendente}: tem mensalidade em atraso ou matrícula
+  que não está vigente. \emph{Inativo}: sem matrícula. Combina com a pesquisa e reinicia a paginação (8 por
+  página). \\
+  Financeiro & Situação: Todas, Informadas pelo aluno, Pendentes, Em atraso, Pagas, Canceladas & \emph{Informadas
+  pelo aluno}: o aluno disse que pagou e falta a recepção confirmar. \\
+  Financeiro & Mês de vencimento (\cod{AAAA-MM}) & Valor fora do formato é ignorado pelo backend. \\
+  Matrículas & Situação: ativa, vencida, trancada, encerrada, cancelada & \emph{Vencida} é calculada: ativa no
+  banco, mas com data de fim passada. \\
+  Relatórios & Período: 3, 6 ou 12 meses & Vale para receita, novos alunos, frequência e aulas. \\
+  Aulas & Semana da grade & Navega entre as semanas; a grade mostra Seg a Dom. \\
+  \bottomrule
+\end{xltabular}
+
+Os filtros aceitos pela API são fechados (\cod{Literal} no FastAPI). Um valor inventado, como
+\cod{?situacao=qualquer}, recebe \cod{422}, e não uma lista vazia ou um erro de banco.
+
+\subsection{Evidências}
+
+\evidencia{s07_filtro_alunos.png}{Filtro de situação na tela Alunos (Pendentes).}{fig:filt1}
+\evidencia{s07_filtro_financeiro.png}{Financeiro filtrado por situação e mês de vencimento.}{fig:filt2}
+\evidencia{s07_filtro_matriculas.png}{Matrículas filtradas pela situação ``vencida''.}{fig:filt3}
+\evidencia{s07_filtro_relatorios.png}{Relatórios com o período de 12 meses.}{fig:filt4}
+
+
+% =============================================================
+\section{Exportação}\label{sec:exportacao}
+
+\subsection{CSV da lista de alunos}
+
+O botão \textbf{Exportar} da tela \emph{Alunos} gera o arquivo \cod{alunos-unifit.csv}. Detalhes:
+\begin{itemize}
+  \item \textbf{Exporta o que está na tela:} a lista respeita a pesquisa e o filtro de situação ativos, com todas
+        as páginas.
+  \item \textbf{Colunas:} matrícula, nome, e-mail, CPF, telefone, plano, situação, vencimento e último check-in.
+  \item \textbf{Abre direto no Excel em português:} separador \cod{;}, codificação UTF-8 com BOM (acentos
+        corretos) e datas no formato brasileiro.
+  \item \textbf{Segurança (injeção de fórmula):} o nome é digitado pelo próprio aluno no cadastro público. Um valor
+        que comece com \cod{=}, \cod{+}, \cod{-} ou \cod{@} recebe um apóstrofo e é lido como texto, e não como
+        fórmula. Telefones como \cod{+55 81 9...} ficam como estão.
+  \item \textbf{LGPD:} para o instrutor, a coluna CPF sai vazia, porque o backend não envia esse dado ao perfil.
+  \item O arquivo é montado no navegador, a partir da mesma lista da tela. Não há rota nova no backend.
+\end{itemize}
+
+\evidencia{s07_exportar_botao.png}{Tela Alunos filtrada, com o botão Exportar.}{fig:exp1}
+\evidencia{s07_exportar_csv.png}{Arquivo \cod{alunos-unifit.csv} baixado pelo botão Exportar (filtro Ativos), exibido em formato de planilha, com as mesmas linhas da tela.}{fig:exp2}
+
+\subsection{O que não é exportado nesta versão}
+
+\begin{itemize}
+  \item \textbf{Relatórios gerenciais (PDF):} \preencher{a equipe decide: justificar (por exemplo, os relatórios
+        são consultados na própria tela e atualizados a cada abertura) ou registrar como próximo passo.}
+  \item \textbf{Financeiro (CSV):} \preencher{idem.}
+\end{itemize}
+
+
+% =============================================================
+\section{Logs e histórico de operações}\label{sec:logs}
+
+O UniFit guarda o histórico das operações importantes no próprio banco, em tabelas consultáveis pelas telas.
+
+\begin{xltabular}{\textwidth}{R{3.2cm} R{3.4cm} Y}
+  \toprule
+  \textbf{Registro} & \textbf{Tabela} & \textbf{O que guarda e onde aparece} \\
+  \midrule
+  \endhead
+  Auditoria do financeiro & \cod{auditoria} (migração 013) & Quem deu baixa, reabriu, recusou o pagamento
+  informado ou cancelou cada mensalidade, quando e com qual detalhe (por exemplo, ``Forma: Pix''). Aparece no
+  link \emph{Histórico} da tela Financeiro. \\
+  Tentativas de acesso & \cod{limite\_eventos} (migração 013) & Cada tentativa de login errada, pedido de link de
+  senha, primeiro acesso, troca de e-mail e cadastro, por e-mail e por IP. Serve ao bloqueio após muitas
+  tentativas em 15 minutos. \\
+  Entradas e saídas & \cod{checkins} & Data e hora de entrada e de saída de cada visita, pela recepção ou pelo app.
+  O aluno vê os 15 últimos; os Relatórios usam o histórico completo. \\
+  Execuções de treino & \cod{treino\_sessoes}, \cod{treino\_sessao\_itens} & Cada treino feito, com carga,
+  séries e repetições por exercício. É a base do gráfico de evolução. \\
+  Reservas e presenças & \cod{aula\_reservas} & Reserva, cancelamento e presença em cada aula, por data. \\
+  Análises de postura & \cod{sessoes\_postura}, \cod{postura\_avaliacoes} & Cada vídeo analisado (exercício,
+  duração, repetições e alertas) e a avaliação do instrutor em cada repetição, com o nome de quem avaliou. \\
+  Previsões de evasão & \cod{previsoes\_evasao} & Uma probabilidade por aluno e por dia de cálculo, com a versão
+  do modelo (\cod{rede-evasao-v2}). Permite comparar cálculos de datas diferentes. \\
+  Log do servidor & \cod{logging} (\cod{unifit}) & Erros e eventos técnicos (envio de e-mail e SMS, falhas da
+  análise de postura, rotinas periódicas), no console do backend. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Auditoria do financeiro em detalhe}
+
+\begin{itemize}
+  \item \textbf{Mesma transação da ação:} o registro e a ação são gravados juntos. Ação recusada (\cod{409} ou
+        \cod{404}) não deixa registro, e não existe registro de uma ação que não aconteceu.
+  \item \textbf{Nome guardado junto:} \cod{usuario\_nome} guarda o nome no momento da ação. O histórico continua
+        legível se a conta for apagada (\cod{usuario\_id} vira nulo).
+  \item \textbf{Ordem:} da ação mais recente para a mais antiga.
+  \item \textbf{Acesso:} \cod{GET /pagamentos/\{id\}/historico}, para recepção e administrador.
+  \item \textbf{Proteção:} RLS ligado e nenhum acesso para os papéis públicos do Supabase (\cod{anon},
+        \cod{authenticated}).
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{l l}
+  \toprule
+  \textbf{Ação gravada} & \textbf{Texto na tela} \\
+  \midrule
+  \cod{pagamento.baixa} & Deu baixa \\
+  \cod{pagamento.reabrir} & Reabriu \\
+  \cod{pagamento.recusar\_informe} & Recusou o pagamento informado \\
+  \cod{pagamento.cancelar} & Cancelou \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Evidências}
+
+\evidencia{s07_historico_mensalidade.png}{Histórico de uma mensalidade: baixa e reabertura, com autor, data e forma de pagamento.}{fig:log1}
+\evidencia{s07_banco_auditoria.png}{Tabela \cod{auditoria} no banco (Supabase), por consulta SQL no ambiente de demonstração, com dados fictícios.}{fig:log2}
+\evidencia{s07_historico_checkins.png}{Histórico de entradas e saídas visto pelo aluno.}{fig:log3}
+\evidencia{s07_historico_postura.png}{Histórico de análises de postura de um aluno.}{fig:log4}
+
+
+% =============================================================
+\section{Integração com os módulos anteriores}\label{sec:integracao}
+
+Dashboard, Relatórios, pesquisas e históricos não têm dados próprios. Eles leem as tabelas dos módulos das Sprints
+anteriores, e por isso qualquer operação feita em um módulo aparece neles na próxima consulta.
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.5cm and 0.9cm,
+  mod/.style={draw=azul, rounded corners, fill=azul!8, minimum width=3.6cm, minimum height=0.85cm,
+              align=center, font=\small},
+  cons/.style={draw=verde, rounded corners, fill=verde!10, minimum width=3.4cm, minimum height=0.85cm,
+               align=center, font=\small\bfseries},
+  seta/.style={-{Stealth}, gray}]
+  \node[mod] (gest) {Gestão: alunos, planos,\\matrículas, pagamentos};
+  \node[mod, below=of gest] (chk) {Check-in (recepção e app)};
+  \node[mod, below=of chk] (trein) {Treinos e evolução};
+  \node[mod, below=of trein] (aula) {Aulas \& Agenda};
+  \node[mod, below=of aula] (ia) {IA: evasão e postura};
+
+  \node[cons, right=2.2cm of chk] (dash) {Dashboard};
+  \node[cons, below=of dash] (rel) {Relatórios};
+  \node[cons, below=of rel] (hist) {Pesquisas, filtros\\e históricos};
+
+  \foreach \m in {gest, chk, aula, ia} \draw[seta] (\m.east) -- (dash.west);
+  \foreach \m in {gest, chk, aula, ia} \draw[seta] (\m.east) -- (rel.west);
+  \foreach \m in {gest, chk, trein, aula, ia} \draw[seta] (\m.east) -- (hist.west);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Fluxos de integração}
+
+\begin{enumerate}
+  \item \textbf{Pagamento $\rightarrow$ Dashboard $\rightarrow$ Relatórios $\rightarrow$ Histórico.} A recepção dá
+        baixa em uma mensalidade em atraso. A inadimplência do Dashboard cai, a receita do mês sobe, o aluno sai
+        da lista de inadimplentes dos Relatórios e a baixa aparece no histórico da mensalidade.
+  \item \textbf{Check-in $\rightarrow$ Dashboard $\rightarrow$ Relatórios.} O aluno entra pela recepção. O
+        indicador \emph{Check-ins hoje} e o gráfico dos 7 dias sobem; nos Relatórios, a entrada conta no dia da
+        semana e no horário, e o aluno deixa a lista ``sem treinar há 14 dias''.
+  \item \textbf{Aulas $\rightarrow$ Dashboard $\rightarrow$ Relatórios.} Uma reserva para hoje aumenta a ocupação
+        em \emph{Aulas hoje}. Depois da aula, a presença marcada entra em \emph{Presenças em aulas} e no
+        comparecimento das \emph{Aulas mais procuradas}.
+  \item \textbf{IA de evasão $\rightarrow$ Dashboard.} \emph{Calcular agora} nos Relatórios grava uma previsão por
+        aluno. O Dashboard passa a mostrar os 5 maiores riscos desse cálculo.
+  \item \textbf{Pesquisa $\rightarrow$ cadastro.} A busca do Dashboard leva à tela Alunos filtrada, de onde a
+        equipe edita o cadastro, matricula o aluno ou exporta a lista.
+\end{enumerate}
+
+\evidencia{s07_int_antes.png}{Integração: Dashboard antes da baixa de uma mensalidade em atraso.}{fig:int1}
+\evidencia{s07_int_depois.png}{Integração: Dashboard depois da baixa (inadimplência e receita atualizadas).}{fig:int2}
+
+
+% =============================================================
+\section{Ajustes de planejamento, arquitetura e modelagem}
+
+\subsection{Pendências da Sprint 06 resolvidas}
+
+Os oito próximos passos registrados na Sprint 06 foram feitos na V1.0.2 (detalhes em
+\cod{docs/proximos-passos-sprint06.md}).
+
+\begin{xltabular}{\textwidth}{c Y R{4.2cm}}
+  \toprule
+  & \textbf{Item} & \textbf{Onde} \\
+  \midrule
+  \endhead
+  \ok & ``Editar aula'' abre a aula certa, e as aulas de domingo aparecem (grade de 7 colunas). &
+  \cod{Aulas.jsx}, \cod{agenda.js} \\
+  \ok & O aluno que deve a primeira mensalidade vai direto para \emph{Pagamentos}; cartões da grade sem corte;
+  cabeçalho ``Semana 30 nov -- 6 dez''. & \cod{acessoAluno.js}, \cod{agenda.js} \\
+  \ok & A busca do Dashboard leva o texto para \emph{Alunos}, e \emph{+ Novo aluno} abre o formulário. &
+  \cod{Dashboard.jsx}, \cod{Alunos.jsx} \\
+  \ok & Aluno com plano vencido, trancado ou cancelado acessa \emph{Pagamentos} e contrata um plano novo. &
+  \cod{acessoAluno.js}, \cod{App.jsx} \\
+  \ok & \emph{Manter conectado}: token de 7 dias no \cod{localStorage}; desmarcado, 60 minutos no
+  \cod{sessionStorage}. & \cod{sessao.js}, \cod{security.py} \\
+  \ok & Limite de tentativas persistente no banco e auditoria do financeiro. & \cod{limite.py},
+  \cod{auditoria.py}, migração 013 \\
+  \ok & Aulas no Dashboard e nos Relatórios. & \cod{dashboard.py}, \cod{relatorios.py} \\
+  \ok & Commits por funcionalidade, com mensagens descritivas. & histórico do git \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Mudanças de modelagem}
+
+\begin{center}
+\small
+\begin{tabular}{l l}
+  \toprule
+  \textbf{Migração} & \textbf{Mudança} \\
+  \midrule
+  \cod{010\_rls\_e\_permissoes.sql} & RLS e revogação de acesso dos papéis públicos do Supabase \\
+  \cod{011\_perfil.sql} & Tela \emph{Meu perfil}: foto e troca de e-mail confirmada (\cod{email\_trocas}) \\
+  \cod{012\_primeiro\_acesso.sql} & Primeiro acesso de aluno cadastrado pela recepção \\
+  \cod{013\_limites\_e\_auditoria.sql} & Tabelas \cod{limite\_eventos} e \cod{auditoria} \\
+  \cod{014\_avaliacao\_postura.sql} & Avaliação do instrutor por repetição (\cod{postura\_avaliacoes}) \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Mudanças de arquitetura}
+
+\begin{itemize}
+  \item \textbf{Análise de postura dividida} em regras, modelos e calibração (\cod{postura\_regras.py},
+        \cod{postura\_modelos.py}, \cod{postura\_calibracao.py}). Os limites das regras passam a ser calibrados
+        com as avaliações dos instrutores.
+  \item \textbf{Limite de tentativas} saiu da memória do processo para o banco. Não zera ao reiniciar o backend e
+        vale para vários servidores.
+  \item \textbf{Testes no frontend} com Vitest, para as regras puras (grade, navegação do aluno, sessão).
+\end{itemize}
+
+
+% =============================================================
+\section{Testes}\label{sec:testes}
+
+\subsection{Testes automatizados}
+
+Em 04/12/2026, sobre a V1.0.2:
+\begin{itemize}
+  \item \textbf{Backend (pytest):} 372 casos coletados, todos aprovados, nenhuma falha (16 avisos de depreciação de bibliotecas, sem efeito no resultado).
+  \item \textbf{Frontend (Vitest):} 3 arquivos e 28 testes, todos aprovados.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{l c l}
+  \toprule
+  \textbf{Arquivo} & \textbf{Funções} & \textbf{O que cobre} \\
+  \midrule
+  \cod{test\_auditoria\_e\_sessao.py} & 12 & Histórico do financeiro, limite persistente, duração do token \\
+  \cod{test\_aulas.py} & 9 & Grade, domingo, edição, reservas, indicadores de aulas \\
+  \cod{test\_auth.py} & 10 & Login, cadastro, token \\
+  \cod{test\_perfil.py} & 24 & Meu perfil, foto, troca de senha e e-mail \\
+  \cod{test\_permissoes.py} & 6 & Acesso de cada perfil às rotas \\
+  \cod{test\_postura\_calibracao.py} & 12 & Calibração das regras de postura \\
+  \cod{test\_postura\_regras.py} & 31 & Contagem de repetições e alertas de postura \\
+  \cod{test\_postura\_videos.py} & 1 & Vídeos de referência \\
+  \cod{test\_primeiro\_acesso.py} & 12 & Primeiro acesso do aluno \\
+  \cod{test\_qa\_acesso.py} & 39 & Correções da rodada de QA \\
+  \cod{test\_recuperacao\_senha.py} & 13 & Recuperação de senha \\
+  \cod{test\_regras.py} & 20 & Regras de negócio da gestão \\
+  \cod{test\_seguranca.py} & 35 & Itens de segurança S1 a S10 \\
+  \bottomrule
+\end{tabular}
+
+\footnotesize Funções de teste por arquivo. Várias são parametrizadas, por isso o pytest coleta 372 casos.
+\end{center}
+
+\evidencia{s07_testes_pytest.png}{Execução dos testes do backend (pytest).}{fig:pytest}
+\evidencia{s07_testes_vitest.png}{Execução dos testes do frontend (Vitest).}{fig:vitest}
+
+\subsection{Roteiro de testes manuais da Sprint 07}
+
+\begin{xltabular}{\textwidth}{c Y Y c}
+  \toprule
+  \textbf{\#} & \textbf{Passo} & \textbf{Resultado esperado} & \textbf{OK} \\
+  \midrule
+  \endhead
+  M1 & Abrir o Dashboard como recepção & Indicadores carregam; sem o item Relatórios no menu & \preencher{ } \\
+  M2 & Dar baixa em uma mensalidade em atraso & Inadimplência cai e receita do mês sobe no Dashboard & \preencher{ } \\
+  M3 & Abrir o \emph{Histórico} dessa mensalidade & ``Deu baixa'', com nome, data e forma & \preencher{ } \\
+  M4 & Reabrir a mesma mensalidade & Nova linha ``Reabriu'' no topo do histórico & \preencher{ } \\
+  M5 & Pesquisar um aluno pelo número de matrícula & Só esse aluno na lista & \preencher{ } \\
+  M6 & Entrar como instrutor e pesquisar por CPF & Nenhum resultado pelo CPF; coluna CPF vazia & \preencher{ } \\
+  M7 & Filtrar Alunos por \emph{Pendentes} e exportar & CSV com as mesmas linhas da tela & \preencher{ } \\
+  M8 & Abrir o CSV no Excel & Acentos e colunas corretos & \preencher{ } \\
+  M9 & Financeiro: filtrar \emph{Em atraso} e um mês & Só mensalidades atrasadas daquele mês & \preencher{ } \\
+  M10 & Matrículas: filtrar \emph{vencida} & Só matrículas ativas com fim passado & \preencher{ } \\
+  M11 & Relatórios: trocar 6 para 12 meses & Gráficos com 12 barras & \preencher{ } \\
+  M12 & Relatórios: \emph{Calcular agora} & Mensagem com o total de alunos; Dashboard mostra os riscos & \preencher{ } \\
+  M13 & Chamar \cod{/relatorios} com token da recepção & \cod{403} & \preencher{ } \\
+  \bottomrule
+\end{xltabular}
+
+
+% =============================================================
+\section{Repositório GitHub}\label{sec:repo}
+
+Repositório: \url{https://github.com/Lour3nco/unifit} (branch \cod{main}).
+
+\begin{center}
+\small
+\begin{tabular}{l l l l}
+  \toprule
+  \textbf{Commit} & \textbf{Data} & \textbf{Autor} & \textbf{Mensagem} \\
+  \midrule
+  \cod{5cc30cb} & 14/10/2026 & Lour3nco & Versão 1.0 \\
+  \cod{e71829d} & 15/10/2026 & Lour3nco & Atualização do repositório \\
+  \cod{47bf9af} & 20/10/2026 & Lucas Lourenço & Update README.md \\
+  \cod{f261af7} & 20/10/2026 & Lour3nco & UniFit V1.0.0 \\
+  \cod{cb1576d} & 16/11/2026 & Lour3nco & Versão V1.0.1 \\
+  \cod{4aac9c2} & 02/12/2026 & snxzada12 & V1.0.2 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\evidencia{s07_github_commits.png}{Histórico de commits atualizado no GitHub.}{fig:github7}
+
+
+% =============================================================
+\section{Dificuldades encontradas e próximos passos}\label{sec:proximos}
+
+\subsection{Dificuldades}
+
+\begin{itemize}
+  \item \textbf{Indicadores coerentes entre telas:} ``aluno ativo'' e ``vencida'' precisavam da mesma definição no
+        Dashboard, nos Relatórios e nos filtros. Matrícula ``ativa'' com data de fim passada passou a contar como
+        vencida em todos.
+  \item \textbf{Métricas de aulas:} reserva futura não pode baixar o comparecimento; os relatórios contam só
+        aulas que já aconteceram.
+  \item \textbf{Auditoria confiável:} o registro precisou entrar na mesma transação da ação, para não haver
+        histórico de ação recusada.
+  \item \textbf{Exportação segura:} o CSV precisou de proteção contra injeção de fórmula e respeitar o CPF oculto
+        do instrutor.
+  \item \preencher{Acrescente as dificuldades reais da equipe (organização, prazos, ferramentas).}
+\end{itemize}
+
+\subsection{Próximos passos}
+
+\begin{enumerate}
+  \item Exportar os relatórios gerenciais (PDF) e o financeiro (CSV), ou registrar a justificativa definitiva.
+  \item Estender a auditoria a outras operações sensíveis: matrículas, planos e usuários.
+  \item Uma tela de consulta da auditoria, com filtros por usuário, ação e período.
+  \item Paginação no servidor para as listas que hoje têm limite fixo (200 alunos, 500 mensalidades).
+  \item Testes automáticos das telas do frontend.
+  \item Preparar a versão final e a apresentação.
+\end{enumerate}
+
+\vfill
+\begin{center}\small\itshape
+ UniFit --- Sprint 07.
+\end{center}
+
+\end{document}

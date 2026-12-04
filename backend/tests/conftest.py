@@ -53,8 +53,22 @@ SENHA = "senha-segura-1"
 
 
 def pytest_sessionfinish(session, exitstatus):
-    with engine.begin() as conn:
-        conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{SCHEMA}" CASCADE')
+    """Apaga o schema temporário. Antes fecha as conexões deste processo e encerra as que ficaram paradas no meio de
+    uma transação NESTE schema: uma delas segurando trava fazia o DROP estourar o tempo limite do banco, o erro
+    escondia o resultado dos testes e o schema sobrava no banco."""
+    engine.dispose()
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("SET LOCAL statement_timeout = 0")
+            conn.exec_driver_sql("SET LOCAL lock_timeout = '2min'")
+            conn.execute(text(
+                "select pg_terminate_backend(pid) from pg_stat_activity "
+                "where datname = current_database() and pid <> pg_backend_pid() and usename = current_user "
+                "and state like 'idle in transaction%' and query like :schema"), {"schema": f"%{SCHEMA}%"})
+            conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{SCHEMA}" CASCADE')
+    except Exception as erro:  # não esconde o resultado dos testes por causa da limpeza
+        print(f'\n[aviso] não consegui apagar o schema de teste {SCHEMA} ({erro.__class__.__name__}). '
+              f'Apague no SQL Editor: DROP SCHEMA "{SCHEMA}" CASCADE;')
 
 
 @pytest.fixture(autouse=True)

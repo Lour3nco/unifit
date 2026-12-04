@@ -79,7 +79,7 @@ def test_aluno_informa_e_recepcao_confirma(cliente, db, aluno, recepcao):
                         headers=aluno["auth"]).status_code == 409  # não informa duas vezes
 
     lista = cliente.get("/pagamentos", params={"situacao": "informado"}, headers=recepcao).json()
-    assert [x["id"] for x in lista["pagamentos"]] == [pid] and lista["resumo"]["qtd_informados"] == 1
+    assert [x["id"] for x in lista["itens"]] == [pid] and lista["resumo"]["qtd_informados"] == 1
 
     assert cliente.post(f"/pagamentos/{pid}/baixa", json={"forma": "pix"}, headers=recepcao).status_code == 200
     db.expire_all()
