@@ -22,7 +22,7 @@ from ..services.registros import evolucao_do_aluno, excluir_sessao, registrar_se
 
 from ..services.perfil import cpf_permitido
 
-router = APIRouter(prefix="/meu", tags=["area do aluno"])
+router = APIRouter(prefix="/meu", tags=["área do aluno"])
 so_aluno = exige_perfis("aluno")
 
 CAMPOS_ALUNO = ("cpf", "data_nascimento", "sexo", "telefone", "altura_cm", "peso_kg")

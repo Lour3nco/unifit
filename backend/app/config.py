@@ -1,6 +1,6 @@
 import os
 
-VERSAO = "1.1.1"  # versão do sistema (a do frontend fica em frontend/package.json; mude as duas juntas)
+VERSAO = "1.2.0"  # versão do sistema (a do frontend fica em frontend/package.json; mude as duas juntas)
 
 from dotenv import load_dotenv
 

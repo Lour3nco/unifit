@@ -1,10 +1,14 @@
 import re
 from datetime import date, time
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.senhas_comuns import recusar_comum
 
 PerfilNome = Literal["administrador", "recepcao", "instrutor", "aluno"]
+# senha que a pessoa está criando: tamanho do bcrypt e fora da lista de senhas comuns (R6)
+SenhaNova = Annotated[str, Field(min_length=8, max_length=72), AfterValidator(recusar_comum)]
 
 
 class LoginIn(BaseModel):
@@ -37,13 +41,13 @@ class PrimeiroAcessoIn(BaseModel):
 
 class RedefinirSenhaIn(BaseModel):  # também usado para criar a senha no primeiro acesso
     token: str = Field(min_length=20, max_length=200)
-    senha: str = Field(min_length=8, max_length=72)
+    senha: SenhaNova
 
 
 class CadastroIn(BaseModel):
     nome: str = Field(min_length=2, max_length=120)
     email: EmailStr
-    senha: str = Field(min_length=8, max_length=72)
+    senha: SenhaNova
 
 
 class CadastroAlunoIn(CadastroIn):
@@ -193,7 +197,7 @@ class PerfilIn(DadosAlunoIn):
 
 class TrocarSenhaIn(BaseModel):
     senha_atual: str = Field(max_length=200)
-    nova_senha: str = Field(min_length=8, max_length=72)
+    nova_senha: SenhaNova
 
 
 class TrocarEmailIn(BaseModel):

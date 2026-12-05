@@ -74,7 +74,7 @@ export default function Dashboard() {
               <CartesianGrid vertical={false} stroke="var(--line)" />
               <XAxis dataKey="dia" tick={{ fill: "var(--mute)", fontSize: 12 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "var(--mute)", fontSize: 12 }} axisLine={false} tickLine={false} width={32} allowDecimals={false} />
-              <Tooltip cursor={{ fill: "rgba(255,255,255,.04)" }} />
+              <Tooltip cursor={{ fill: "rgba(255,255,255,.04)" }} separator=": " />
               <Bar dataKey="total" name="Check-ins" fill="var(--acc)" radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>

@@ -17,7 +17,7 @@ function Barras({ dados, x, y, nome, formato = (v) => v, altura = 220 }) {
         <CartesianGrid vertical={false} stroke="var(--line)" />
         <XAxis dataKey={x} tick={eixo} axisLine={false} tickLine={false} interval="preserveStartEnd" />
         <YAxis tick={eixo} axisLine={false} tickLine={false} width={56} tickFormatter={formato} allowDecimals={false} />
-        <Tooltip cursor={{ fill: "var(--bg)" }} contentStyle={dica} formatter={(v) => [formato(v), nome]} />
+        <Tooltip cursor={{ fill: "var(--bg)" }} contentStyle={dica} separator=": " formatter={(v) => [formato(v), nome]} />
         <Bar dataKey={y} name={nome} fill="var(--acc)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>

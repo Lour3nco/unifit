@@ -1,0 +1,791 @@
+% =============================================================
+%  Documentação de Sprint — UniFit — Sprint 09
+%  "Testes completos"
+%  Compilar com pdflatex (2x para o sumário). Funciona no Overleaf.
+%  Evidências: coloque os prints em imagens/sprint09/ (ou em imagens/)
+%  com os nomes indicados em cada \evidencia{...}; enquanto faltarem,
+%  aparece uma caixa cinza no lugar. Entrega no Teams: um único PDF com
+%  todas as Sprints anteriores e esta, nomeado com o número do grupo e
+%  o nome do projeto.
+% =============================================================
+\documentclass[11pt,a4paper,final]{article}
+
+% ---------- Idioma e codificação ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ---------- Tabelas, cores, símbolos ----------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xltabular}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,backgrounds}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small]{caption}
+\graphicspath{{imagens/}{imagens/sprint09/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Paleta ----------
+\definecolor{azul}{HTML}{2B50AA}
+\definecolor{cinza}{HTML}{F2F2F2}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{grafite}{HTML}{3A3F47}
+\definecolor{codbg}{HTML}{F6F8FA}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small UniFit — Documentação de Sprint}
+\rhead{\small Sprint 09}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Comandos auxiliares ----------
+\newcommand{\ok}{\textcolor{verde}{\ding{51}}}
+\newcommand{\passou}{\textcolor{verde}{\ding{51}~Passou}}
+\newcommand{\nao}{---}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\preencher}[1]{\textit{\textcolor{gray}{#1}}}
+\renewcommand{\arraystretch}{1.25}
+
+% tamanho máximo dos prints: cabem na largura do texto e ocupam no máximo ~1/3 da página
+\newlength{\evidW}\newlength{\evidH}
+\AtBeginDocument{\setlength{\evidW}{0.82\textwidth}\setlength{\evidH}{0.32\textheight}}
+\setlength{\fboxsep}{1pt}
+\captionsetup{font=small,skip=4pt}
+
+% \evidencia{arquivo}{legenda}{rótulo}: usa o print se existir; senão mostra caixa de aviso
+\newcommand{\evidencia}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{imagens/sprint09/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/sprint09/#1}}%
+    }{\IfFileExists{imagens/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/#1}}%
+    }{%
+      \fcolorbox{gray!60}{cinza}{\parbox[c][2.4cm][c]{0.8\textwidth}{\centering
+        \preencher{Inserir print: \texttt{imagens/sprint09/\detokenize{#1}}}}}%
+    }}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codbg},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {º}{{\textordmasculine}}1
+}
+
+% =============================================================
+\begin{document}
+
+% ---------- Capa ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries\color{azul} UniFit\par}
+  \vspace{0.6cm}
+  {\LARGE Documentação de Sprint\par}
+  \vspace{0.3cm}
+  {\Large Sprint 09 --- Testes completos\par}
+  \vspace{1.2cm}
+  {\large Sistema de gestão de academia com previsão de evasão\\
+  e análise de postura por vídeo\par}
+  \vspace{0.8cm}
+  {\small\textbf{Stack:} React + Vite $\cdot$ FastAPI $\cdot$ PostgreSQL (Supabase) $\cdot$ PyTorch $\cdot$ MediaPipe\par}
+  \vfill
+\begin{tabular}{>{\bfseries}l l}
+    \toprule
+    Instituição / Curso & \textbf{UNINASSAU - RECIFE / CIEN. DA COMPUTAÇÃO} \\
+    Disciplina          & \textbf{FABRICA DE SOFTWARE} \\
+    Grupo               & \preencher{Nº do grupo} --- \textbf{UniFit} \\
+    Equipe              & \textbf{Lucas Lourenço, Amhos Cezar, Carlos Guilherme, Vitor Lima} \\
+    Scrum Master        & \preencher{Lucas Lourenço} \\
+    Entrega             & \textbf{Sprint 09} \\
+    Repositório         & \cod{github.com/Lour3nco/unifit} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+% =============================================================
+\section{Escopo da Sprint}
+
+A Sprint 09 verificou o sistema inteiro antes da versão final. A equipe escreveu testes funcionais, de validação
+e de navegação, corrigiu os problemas que eles mostraram e revisou a documentação técnica. O resultado é a versão
+\textbf{1.1.1} do UniFit.
+
+Todos os testes deste documento são \textbf{automatizados}: rodam com um comando, contra o sistema real (API,
+banco PostgreSQL e telas), e podem ser repetidos na orientação. Cada caso confere o resultado pela consulta
+seguinte, não só pelo status da resposta. Por exemplo, depois de dar baixa numa mensalidade, o teste entra como
+aluno e confere que ela aparece como paga.
+
+\subsection{Checklist das entregas obrigatórias}
+
+\begin{center}
+\begin{tabular}{c l l}
+  \toprule
+  & \textbf{Entrega} & \textbf{Onde está no documento} \\
+  \midrule
+  \ok & 1. Testes funcionais & Seção~\ref{sec:funcionais} \\
+  \ok & 2. Correção de bugs (registro e pendências) & Seção~\ref{sec:bugs} \\
+  \ok & 3. Testes de validação & Seção~\ref{sec:validacao} \\
+  \ok & 4. Testes de navegação & Seção~\ref{sec:navegacao} \\
+  \ok & 5. Atualização da documentação & Seção~\ref{sec:documentacao} \\
+  \ok & Casos de teste: esperado e obtido & Tabelas das Seções~\ref{sec:funcionais} a~\ref{sec:navegacao} \\
+  \ok & Evidências da execução & Figuras de cada seção \\
+  \ok & Repositório GitHub atualizado & Seção~\ref{sec:repo} \\
+  \ok & Dificuldades e próximos passos & Seção~\ref{sec:proximos} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+
+% =============================================================
+\section{Como os testes foram feitos}\label{sec:metodo}
+
+\subsection{Ferramentas e ambiente}
+
+\begin{xltabular}{\textwidth}{R{3.2cm} Y}
+  \toprule
+  \textbf{Parte} & \textbf{Como é testada} \\
+  \midrule
+  \endhead
+  API e banco & \textbf{pytest} com o cliente de testes do FastAPI. Cada rodada cria um schema temporário
+  (\cod{unifit\_\allowbreak{}teste\_\allowbreak{}<aleatório>}) no PostgreSQL, a partir de \cod{banco/schema.sql} e das migrações novas, e o
+  apaga no fim. O schema real \cod{unifit} não é tocado. \\
+  Telas & \textbf{Vitest} + \textbf{Testing Library}: o teste abre a tela como o usuário veria, clica, digita e
+  confere o texto e o endereço final. A API é simulada, para testar só a tela. \\
+  Estilos & Teste que lê o CSS e as telas e confere que toda cor usada existe no tema (criado depois dos bugs
+  B14 e B15). \\
+  Validações & Mesma API, enviando dados errados de propósito e conferindo o código HTTP e a mensagem. \\
+  \bottomrule
+\end{xltabular}
+
+Comandos (os mesmos usados na orientação):
+
+\begin{lstlisting}[language=bash]
+cd backend && python -m pytest     # API + banco
+cd frontend && npm test            # telas (Vitest + Testing Library)
+\end{lstlisting}
+
+\subsection{Resultado geral}
+
+\begin{center}
+\begin{tabular}{l c c l}
+  \toprule
+  \textbf{Suíte} & \textbf{Arquivos} & \textbf{Testes} & \textbf{Resultado (05/12/2026)} \\
+  \midrule
+  Backend (pytest)  & 19 & 484 & 481 aprovados, 3 falhas (B21 a B23)$^{*}$ \\
+  Frontend (Vitest) & 12 & 89 & 89 aprovados, nenhuma falha \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent{\small $^{*}$ As 3 falhas são testes escritos antes do B17 e do 2FA, e não defeitos do sistema: em
+todos os casos o acesso indevido foi recusado. A equipe atualizou os 3 testes e eles passaram na nova execução
+(Figura~\ref{fig:correcao}); detalhes na Seção~\ref{sec:bugs}.}
+
+\evidencia{s09_testes_pytest.png}{Execução completa dos testes do backend (1h05min): 481 aprovados e 3 falhas. Os
+detalhes das falhas estão na tabela de bugs.}{fig:pytest}
+\evidencia{s09_testes_correcao.png}{Nova execução dos 3 testes depois de atualizados: 92 casos aprovados (o teste
+de rotas protegidas roda uma vez para cada rota).}{fig:correcao}
+\evidencia{s09_testes_vitest.png}{Execução completa dos testes do frontend.}{fig:vitest}
+
+
+% =============================================================
+\section{Testes funcionais}\label{sec:funcionais}
+
+Conferem se cada funcionalidade faz o que o requisito pede, nos cadastros, consultas, atualizações, exclusões e
+na autenticação.
+
+\subsection{Jornada de ponta a ponta}
+
+O teste \cod{backend/tests/test\_\allowbreak{}funcional\_\allowbreak{}jornada.py} simula um dia de uso da academia, passando pelos
+módulos na ordem em que as pessoas usam. Se uma etapa falha, as seguintes nem rodam.
+
+\begin{xltabular}{\textwidth}{l R{2.2cm} Y Y c}
+  \toprule
+  \textbf{ID} & \textbf{Módulo} & \textbf{Operação} & \textbf{Resultado esperado} & \textbf{Obtido} \\
+  \midrule
+  \endhead
+  CT01 & Planos & Cadastrar, consultar e alterar um plano. & O valor novo aparece na lista de planos. & \passou \\
+  CT02 & Alunos & Cadastrar um aluno já matriculado, buscar e atualizar a ficha. & A busca acha 1 aluno; o
+  telefone novo fica gravado. & \passou \\
+  CT03 & Conta do aluno & Criar a conta com o e-mail e o CPF da ficha e entrar pela aba Aluno. & A conta é
+  ligada à ficha e o aluno vê a matrícula ativa. & \passou \\
+  CT04 & Financeiro & Dar baixa na mensalidade pela recepção. & O aluno vê a mensalidade como paga. & \passou \\
+  CT05 & Check-in & Registrar entrada e saída pela recepção. & O aluno vê o check-in com a saída. & \passou \\
+  CT06 & Aulas & Cadastrar aula; o aluno reserva e depois \textbf{cancela} a reserva. & A reserva some da
+  agenda do aluno. & \passou \\
+  CT07 & Treinos & O instrutor monta a ficha; o aluno registra e depois \textbf{apaga} a sessão. & A lista de
+  sessões do aluno fica vazia. & \passou \\
+  CT08 & Gestão & Abrir o dashboard e a auditoria. & A auditoria registrou o plano, a matrícula e a baixa. &
+  \passou \\
+  CT09 & Sair & Encerrar a sessão. & O mesmo token deixa de valer na hora (401). & \passou \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Cobertura por módulo}
+
+Além da jornada, cada módulo tem testes próprios para as operações básicas:
+
+\begin{xltabular}{\textwidth}{R{2.1cm} Y Y Y Y R{3.6cm}}
+  \toprule
+  \textbf{Módulo} & \textbf{Cadastro} & \textbf{Consulta} & \textbf{Atualização} & \textbf{Exclusão ou
+  inativação} & \textbf{Arquivos de teste} \\
+  \midrule
+  \endhead
+  Autenticação & aluno e equipe & \cod{/auth/me} & troca e recuperação de senha & sair, sair de todos &
+  \cod{test\_\allowbreak{}auth}, \cod{test\_\allowbreak{}recuperacao\_\allowbreak{}senha}, \cod{test\_\allowbreak{}primeiro\_\allowbreak{}acesso}, \cod{test\_\allowbreak{}sessoes\_\allowbreak{}e\_\allowbreak{}2fa} \\
+  2FA & configurar e ligar & estado no perfil e na lista & --- & desligar (próprio e pelo admin) &
+  \cod{test\_\allowbreak{}sessoes\_\allowbreak{}e\_\allowbreak{}2fa} \\
+  Meu perfil & foto & perfil & dados, e-mail, senha & remover foto & \cod{test\_\allowbreak{}perfil} \\
+  Usuários & criar & listar & aprovar, trocar perfil & desativar & \cod{test\_\allowbreak{}permissoes},
+  \cod{test\_\allowbreak{}auditoria\_\allowbreak{}e\_\allowbreak{}sessao} \\
+  Alunos & criar com matrícula & busca, filtros, paginação, CSV & ficha & --- (histórico mantido) &
+  \cod{test\_\allowbreak{}regras}, \cod{test\_\allowbreak{}auditoria\_\allowbreak{}paginacao\_\allowbreak{}exportacao} \\
+  Planos e matrículas & plano, matrícula & listas paginadas & plano, situação & inativar plano, cancelar
+  matrícula & \cod{test\_\allowbreak{}regras}, \cod{test\_\allowbreak{}auditoria\_\allowbreak{}e\_\allowbreak{}sessao} \\
+  Financeiro & mensalidade (automática) & lista, resumo, histórico, CSV & baixa, reabrir, recusar informe &
+  cancelar mensalidade & \cod{test\_\allowbreak{}regras}, \cod{test\_\allowbreak{}auditoria\_\allowbreak{}e\_\allowbreak{}sessao} \\
+  Check-in & entrada & do dia, do aluno & saída & --- & \cod{test\_\allowbreak{}regras}, \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso} \\
+  Aulas & aula, reserva & grade, reservas & aula, presença & cancelar reserva & \cod{test\_\allowbreak{}aulas},
+  \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso} \\
+  Treinos & exercício, ficha, sessão & fichas, evolução & ficha & apagar sessão & \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso},
+  \cod{test\_\allowbreak{}regras} \\
+  Postura & envio do vídeo & análise, calibração & avaliação do instrutor & --- & \cod{test\_\allowbreak{}postura\_\allowbreak{}*} \\
+  Relatórios e auditoria & --- & indicadores, trilha com filtros & --- & --- &
+  \cod{test\_\allowbreak{}auditoria\_\allowbreak{}paginacao\_\allowbreak{}exportacao} \\
+  Chaves de API & criar & listar & --- & revogar & \cod{test\_\allowbreak{}seguranca}, \cod{ChavesApi.test.jsx} \\
+  \bottomrule
+\end{xltabular}
+
+Alunos não têm exclusão de propósito: o histórico de pagamentos, check-ins e treinos precisa continuar
+existindo. O aluno que sai tem a matrícula cancelada ou encerrada.
+
+\subsection{Autenticação e sessão}
+
+\begin{xltabular}{\textwidth}{l Y Y c}
+  \toprule
+  \textbf{ID} & \textbf{Caso} & \textbf{Resultado esperado} & \textbf{Obtido} \\
+  \midrule
+  \endhead
+  CT10 & Sair e usar o mesmo token de novo. & 401 ``Sessão encerrada''. & \passou \\
+  CT11 & Sair num aparelho. & Os outros aparelhos continuam conectados. & \passou \\
+  CT12 & \emph{Sair de todos os aparelhos}. & Todos os tokens anteriores caem; um login novo funciona. & \passou \\
+  CT13 & Usuário com 2FA digita só a senha. & Nenhuma sessão é aberta; o sistema pede o código. & \passou \\
+  CT14 & Login completo com senha e código do aplicativo. & Sessão aberta. & \passou \\
+  CT15 & Repetir um código que já foi usado. & Recusado. & \passou \\
+  CT16 & Errar o código várias vezes. & Bloqueio; digitar a senha certa não zera o contador. & \passou \\
+  CT17 & Administrador desliga o 2FA de quem perdeu o celular. & Desligado e registrado na auditoria. & \passou \\
+  CT18 & Recepção tenta desligar o 2FA de outra pessoa. & 403. & \passou \\
+  \bottomrule
+\end{xltabular}
+
+\evidencia{s09_func_jornada.png}{Teste da jornada de ponta a ponta e dos testes de sessão e 2FA, um a um.}{fig:jornada}
+\evidencia{s09_func_2fa.png}{Login de um usuário com 2FA: depois da senha, o sistema pede o código do aplicativo.}{fig:2fa}
+\evidencia{s09_func_sessao.png}{Meu perfil: verificação em duas etapas e \emph{Sair de todos os aparelhos}.}{fig:sessao}
+
+
+% =============================================================
+\section{Registro de bugs e correções}\label{sec:bugs}
+
+Os bugs B1--B13 foram registrados e corrigidos na Sprint 08. Esta Sprint começou com os dois que ficaram
+abertos (B14 e B15) e registrou os novos que os testes encontraram.
+
+\begin{xltabular}{\textwidth}{l R{2.1cm} Y Y R{2.6cm} R{1.6cm}}
+  \toprule
+  \textbf{Nº} & \textbf{Encontrado em} & \textbf{Problema} & \textbf{Correção} & \textbf{Teste que garante} &
+  \textbf{Situação} \\
+  \midrule
+  \endhead
+  B14 & Prints da Sprint 08 & As linhas do gráfico da análise de postura não apareciam: as cores
+  \cod{--s1} a \cod{--s4} não existiam no tema. & Cores definidas no \cod{:root} do \cod{styles.css}. &
+  \cod{estilos.test.js}: toda \cod{var(--x)} usada precisa existir. & \ok~Corrigido \\
+  B15 & Prints da Sprint 08 & Botões da paginação empilhados: o estilo em coluna do menu valia para qualquer
+  \cod{nav}. & Regra restrita a \cod{aside nav}. & \cod{estilos.test.js} & \ok~Corrigido \\
+  B16 & Testes de validação & Erros de formato (e-mail mal escrito, campo faltando, senha curta, número fora da
+  faixa) apareciam só como ``Dados inválidos'', sem dizer o campo. & A API responde o 422 com uma mensagem em
+  português que diz o campo (\cod{app/validacao.py}); a tela mostra essa frase. & \cod{test\_\allowbreak{}validacoes.py}
+  (31 casos) & \ok~Corrigido \\
+  B17 & Revisão de segurança (Sprint 08) & \emph{Sair} só apagava o token do navegador; uma cópia continuava
+  valendo até vencer (até 7 dias). & Revogação no servidor e \emph{Sair de todos os aparelhos}
+  (migração 015). & \cod{test\_\allowbreak{}sessoes\_\allowbreak{}e\_\allowbreak{}2fa.py}, \cod{App.test.jsx} & \ok~Corrigido \\
+  B18 & Testes do 2FA & Com 2FA, digitar a senha certa zerava o contador de códigos errados: dava para tentar
+  códigos sem limite. & O contador só zera depois do código certo. & CT16 & \ok~Corrigido antes da entrega \\
+  B19 & Revisão do \emph{Sair} & O pedido de sair ia sem o token: o cabeçalho era montado depois que o token já
+  tinha sido apagado. & O cabeçalho vai pronto no próprio pedido. & Revisão de código & \ok~Corrigido antes da
+  entrega \\
+  B20 & Testes do 2FA & O teste do ``código já usado'' dependia do relógio e falhava na virada dos 30 segundos.
+  & O teste usa o intervalo gravado no banco. & O próprio teste, repetido & \ok~Corrigido \\
+  B21 & Rodada completa da Sprint 09 & O teste \cod{test\_\allowbreak{}aluno\_\allowbreak{}nao\_\allowbreak{}vira\_\allowbreak{}admin\_\allowbreak{}trocando\_\allowbreak{}o\_\allowbreak{}perfil\_\allowbreak{}no\_\allowbreak{}token}
+  falha: espera 403 e recebe 401. O sistema continua seguro (o token forjado é recusado e o aluno não vira
+  administrador), mas o teste é anterior ao B17: o token que ele monta não tem \cod{jti} e agora cai antes, na
+  regra ``token sem identificador é recusado''. & Pôr um \cod{jti} no token forjado do teste, para ele voltar a
+  conferir o perfil, e não a falta do \cod{jti}. & O próprio teste (Figura~\ref{fig:correcao}) &
+  \ok~Corrigido$^{\dagger}$ \\
+  B22 & Rodada completa da Sprint 09 & O teste que exige 401 de toda rota sem login falha em
+  \cod{POST /auth/login/2fa} (responde 422). A rota é pública de propósito: é a segunda etapa do login e só
+  aceita o desafio, que sai depois da senha certa e vale 5 minutos. Ela foi criada com o 2FA e não entrou na
+  lista de rotas públicas do teste. & Incluir \cod{/auth/login/2fa} na lista \cod{PUBLICAS} de
+  \cod{test\_\allowbreak{}seguranca.py}. & O próprio teste (Figura~\ref{fig:correcao}) &
+  \ok~Corrigido$^{\dagger}$ \\
+  B23 & Rodada completa da Sprint 09 & O teste \cod{test\_\allowbreak{}perfil\_\allowbreak{}no\_\allowbreak{}token\_\allowbreak{}nao\_\allowbreak{}da\_\allowbreak{}poder} falha pelo
+  mesmo motivo do B21: espera 403 e recebe 401, porque o token que o teste monta não tem \cod{jti} nem
+  \cod{iat}. O token com perfil trocado continua recusado. & Pôr \cod{jti} e \cod{iat} no token montado pelo
+  teste (função \cod{\_\allowbreak{}payload} de \cod{test\_\allowbreak{}seguranca.py}). & O próprio teste (Figura~\ref{fig:correcao}) &
+  \ok~Corrigido$^{\dagger}$ \\
+  \bottomrule
+\end{xltabular}
+
+\noindent{\small $^{\dagger}$ Correção feita pela equipe nos arquivos de teste depois da rodada completa; ainda
+precisa ir para o repositório (próximo commit).}
+
+\textbf{Observação (não é bug):} \cod{PUT /alunos/\{id\}} substitui a ficha inteira, então o campo que não for
+enviado fica vazio. A tela sempre envia a ficha completa; quem integrar pela API deve fazer o mesmo. O teste
+funcional caiu nisso na primeira versão, e a regra ficou registrada em \cod{docs/testes-sprint09.md}.
+
+\evidencia{s09_bug_b14.png}{B14 corrigido: o gráfico de ângulos da análise de postura volta a mostrar as linhas.}{fig:b14}
+\evidencia{s09_bug_b15.png}{B15 corrigido: botões da paginação lado a lado.}{fig:b15}
+\evidencia{s09_bug_b16.png}{B16 corrigido: a tela mostra a mensagem da API com o nome do campo.}{fig:b16}
+
+\subsection{Pendências e ações previstas}
+
+\begin{xltabular}{\textwidth}{R{3.6cm} Y R{2.8cm}}
+  \toprule
+  \textbf{Pendência} & \textbf{Ação prevista} & \textbf{Responsável} \\
+  \midrule
+  \endhead
+  Correção dos testes B21 a B23 fora do repositório & Fazer o commit de \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso.py} e
+  \cod{test\_\allowbreak{}seguranca.py} e rodar a suíte completa de novo, esperando 484 aprovados. & Equipe \\
+  QR code na configuração do 2FA & Instalar o pacote \cod{qrcode}. Hoje a tela mostra a chave e um link que abre
+  o aplicativo autenticador no celular, então o 2FA já funciona sem o QR code. & Equipe \\
+  Senha do banco curta e backend conectado como \cod{postgres} (risco R4) & Trocar a senha no Supabase e aplicar
+  \cod{banco/016\_\allowbreak{}usuario\_\allowbreak{}backend.sql}, que cria um usuário só com as permissões necessárias (script já
+  testado). & Dono do projeto no Supabase \\
+  HTTPS no servidor próprio & Seguir o roteiro de \cod{docs/melhorias-sprint08.md} (Caddy e domínio). Na
+  apresentação, o túnel \cod{cloudflared} já usa HTTPS. & Equipe \\
+  Senhas muito comuns (risco R6) & Recusar uma lista das senhas mais usadas no cadastro e na troca de senha. &
+  Próxima Sprint \\
+  \bottomrule
+\end{xltabular}
+
+
+% =============================================================
+\section{Testes de validação}\label{sec:validacao}
+
+Dados inválidos são recusados com uma mensagem que diz \textbf{o campo e o que corrigir}. Os casos estão em
+\cod{backend/tests/test\_\allowbreak{}validacoes.py} (31 testes). Na tela, os campos também têm a validação do navegador
+(obrigatório, tamanho mínimo, formato de e-mail, só dígitos no código do 2FA), mas a regra que vale é a do
+servidor: ele confere tudo de novo, mesmo que alguém chame a API sem passar pela tela.
+
+\begin{xltabular}{\textwidth}{l R{2.3cm} R{3.1cm} Y c}
+  \toprule
+  \textbf{ID} & \textbf{Situação} & \textbf{Entrada} & \textbf{Mensagem esperada} & \textbf{Obtido} \\
+  \midrule
+  \endhead
+  CV01 & Campo obrigatório & cadastro sem nome & Nome: campo obrigatório. & \passou \\
+  CV02 & Formato & e-mail \cod{ana@} & Formato de e-mail inválido. & \passou \\
+  CV03 & Tamanho mínimo & senha \cod{1234567} & Senha: precisa ter pelo menos 8 caractere(s). & \passou \\
+  CV04 & Tamanho máximo & senha de 73 caracteres & Senha: pode ter no máximo 72 caracteres. & \passou \\
+  CV05 & Dígito verificador & CPF \cod{111.111.111-11} & CPF inválido. & \passou \\
+  CV06 & Faixa numérica & plano com valor $-1$ ou duração 0 & Valor: precisa ser no mínimo 0. / Duração
+  (dias): precisa ser maior que 0. & \passou \\
+  CV07 & Tipo & valor \cod{cem} em vez de número & Valor: precisa ser um número. & \passou \\
+  CV08 & Horário & aula às 25:00 & Hora de início: horário inválido. & \passou \\
+  CV09 & Regra entre campos & aula termina antes de começar & A hora de término deve ser depois da hora de
+  início. & \passou \\
+  CV10 & Valor impossível & altura de 20 cm & Altura (cm): precisa ser no mínimo 50. & \passou \\
+  CV11 & Data & nascimento no futuro & Data de nascimento inválida. & \passou \\
+  CV12 & Data & chave de API com validade no passado & A data de expiração não pode ser no passado. & \passou \\
+  CV13 & Lista vazia & ficha de treino sem exercícios & Exercícios: informe pelo menos 1. & \passou \\
+  CV14 & Um ou outro & \emph{Esqueci a senha} sem e-mail nem telefone & Informe o e-mail ou o telefone. &
+  \passou \\
+  CV15 & Corpo quebrado & JSON inválido & O corpo da requisição não é um JSON válido. & \passou \\
+  CV16 & Regra de negócio & e-mail ou CPF já cadastrado & 409, dizendo qual dos dois já está cadastrado. &
+  \passou \\
+  CV17 & Regra de negócio & matrícula em plano que não existe & 404 com a explicação. & \passou \\
+  CV18 & Segurança & senha errada $\times$ e-mail inexistente & A mesma mensagem nos dois casos: o sistema não
+  revela quais e-mails existem. & \passou \\
+  \bottomrule
+\end{xltabular}
+
+As regras de negócio validadas nas Sprints anteriores (aluno inadimplente não reserva aula, reserva em data
+passada, check-in de aula só no dia, treino com data futura, última vaga disputada) continuam cobertas por
+\cod{test\_\allowbreak{}regras.py} e \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso.py}, e passaram na rodada desta Sprint.
+
+\evidencia{s09_val_testes.png}{Os casos de validação rodando, cada um com o nome da situação testada.}{fig:valtestes}
+\evidencia{s09_val_cpf.png}{Cadastro com CPF inválido: a mensagem aparece no formulário.}{fig:valcpf}
+\evidencia{s09_val_duplicado.png}{Cadastro com e-mail já usado: a mensagem diz o que está repetido.}{fig:valdup}
+
+
+% =============================================================
+\section{Testes de navegação}\label{sec:navegacao}
+
+O arquivo \cod{frontend/src/App.test.jsx} (34 testes) abre o sistema em cada endereço, com cada perfil, e
+confere a tela mostrada e o endereço final.
+
+\subsection{Menu e tela de entrada de cada perfil}
+
+\begin{xltabular}{\textwidth}{R{2.8cm} Y R{2.3cm} c}
+  \toprule
+  \textbf{Perfil} & \textbf{Itens do menu (esperado)} & \textbf{Tela de entrada} & \textbf{Obtido} \\
+  \midrule
+  \endhead
+  Administrador & Dashboard, Alunos, Planos e matrículas, Aulas \& Agenda, Financeiro, Check-in, Treinos, Análise
+  de postura, Relatórios, Usuários, Auditoria & Dashboard & \passou \\
+  Recepção & Dashboard, Alunos, Planos e matrículas, Aulas \& Agenda, Financeiro, Check-in & Dashboard & \passou \\
+  Instrutor & Dashboard, Alunos, Aulas \& Agenda, Treinos, Análise de postura & Dashboard & \passou \\
+  Aluno (plano em dia) & Início, Pagamentos, Aulas \& Agenda, Check-in, Treinos & Início & \passou \\
+  Aluno (plano vencido) & Pagamentos & Pagamentos & \passou \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Fluxos e redirecionamentos}
+
+\begin{xltabular}{\textwidth}{l R{4.6cm} Y c}
+  \toprule
+  \textbf{ID} & \textbf{Ação} & \textbf{Resultado esperado} & \textbf{Obtido} \\
+  \midrule
+  \endhead
+  CN01 & Abrir \cod{/financeiro} sem login. & Vai para o login, guardando a tela; depois do login volta para ela,
+  se o perfil puder vê-la. & \passou \\
+  CN02 & Abrir \cod{/cadastro}, \cod{/esqueci-senha}, \cod{/primeiro-acesso} e os links do e-mail. & Abrem sem
+  login. & \passou \\
+  CN03 & Recepção abre \cod{/usuarios} ou \cod{/postura}; instrutor abre \cod{/financeiro} ou
+  \cod{/auditoria}; aluno abre \cod{/alunos} ou \cod{/relatorios}. & Volta para a tela de entrada do perfil,
+  sem tela em branco nem erro. & \passou \\
+  CN04 & Endereço que não existe. & Tela de entrada do perfil. & \passou \\
+  CN05 & Endereço antigo \cod{/meus-dados}. & Início. & \passou \\
+  CN06 & Mesma rota com perfis diferentes (\cod{/check-in}). & O aluno vê o próprio check-in; a recepção vê o da
+  academia. & \passou \\
+  CN07 & Clicar num item do menu. & Abre a tela e marca o item como atual. & \passou \\
+  CN08 & Clicar no card do usuário. & Abre Meu perfil, em qualquer perfil; com plano vencido, o aluno ainda
+  alcança o perfil. & \passou \\
+  CN09 & Botão sair. & Encerra a sessão e volta ao login. & \passou \\
+  CN10 & Aluno sem nenhum plano entra. & Escolhe o plano antes de entrar. & \passou \\
+  CN11 & Aluno devendo a 1ª mensalidade entra. & Vai direto para Pagamentos. & \passou \\
+  CN12 & O resumo do plano não carrega. & O aluno não fica trancado fora (a API continua barrando o que ele não
+  pode fazer). & \passou \\
+  \bottomrule
+\end{xltabular}
+
+O menu só esconde o que o perfil não usa; quem barra de verdade é a API. As permissões de cada rota da API por
+perfil (respostas 403) estão em \cod{test\_\allowbreak{}permissoes.py}, \cod{test\_\allowbreak{}qa\_\allowbreak{}acesso.py} e \cod{test\_\allowbreak{}seguranca.py}.
+
+\evidencia{s09_nav_testes.png}{Os testes de navegação rodando, um por fluxo.}{fig:navtestes}
+\evidencia{s09_nav_login.png}{CN01: \cod{/financeiro} sem login leva ao login; depois de entrar como recepção, o sistema volta para o Financeiro.}{fig:navlogin}
+\evidencia{s09_nav_menus.png}{Menus de administrador, recepção, instrutor e aluno.}{fig:navmenus}
+
+
+% =============================================================
+\section{Atualização da documentação}\label{sec:documentacao}
+
+\subsection{Documentos revisados nesta Sprint}
+
+\begin{xltabular}{\textwidth}{R{4.2cm} Y}
+  \toprule
+  \textbf{Documento} & \textbf{O que mudou} \\
+  \midrule
+  \endhead
+  \cod{CHANGELOG.md} & Nova versão 1.1.1: sessão encerrada no servidor, 2FA, script do usuário do banco e as
+  correções B14--B16. \\
+  \cod{docs/testes-sprint09.md} & Novo: todos os testes da Sprint, os bugs e as pendências (base deste
+  documento). \\
+  \cod{docs/melhorias-sprint08.md} & Novo: o que foi feito em cada item aberto na Sprint 08, como usar o 2FA,
+  como aplicar a migração 016 e como publicar com HTTPS. \\
+  \cod{docs/seguranca.md} & Riscos R4 (script do usuário do banco), R6 (2FA feito; falta recusar senhas comuns) e R7 (sair com
+  revogação, resolvido) atualizados. \\
+  \cod{backend/banco/015} e \cod{016} & Migrações novas, comentadas linha a linha. \\
+  Este documento & Requisitos, arquitetura, modelo de dados e instruções de execução revisados para a versão
+  1.1.1 (a seguir). \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Requisitos e onde são atendidos}
+
+Os códigos RF/RNF são os registrados no código-fonte (comentários nas rotas e serviços); os requisitos sem código
+registrado aparecem só pelo nome.
+
+\begin{xltabular}{\textwidth}{l R{4.3cm} Y c}
+  \toprule
+  \textbf{Código} & \textbf{Requisito} & \textbf{Onde é atendido} & \textbf{Testado} \\
+  \midrule
+  \endhead
+  RF01 & Login com e-mail e senha (e 2FA opcional) & \cod{routers/auth.py}, \cod{services/dois\_\allowbreak{}fatores.py} &
+  \ok \\
+  RF02 & Acesso por perfil & \cod{deps.exige\_\allowbreak{}perfis}, \cod{Sidebar.jsx} & \ok \\
+  RF03 & Cadastro de aluno (plano opcional) & \cod{POST /auth/cadastro}, \cod{EscolherPlano.jsx} & \ok \\
+  RF04 & Gestão de alunos (busca, filtros, CSV) & \cod{routers/gestao\_\allowbreak{}alunos.py}, \cod{Alunos.jsx} & \ok \\
+  RF05 & Check-in & \cod{routers/recepcao.py}, \cod{CheckinRecepcao.jsx}, \cod{MeuCheckin.jsx} & \ok \\
+  RF06 & Planos e matrículas & \cod{routers/planos.py}, \cod{PlanosMatriculas.jsx} & \ok \\
+  --- & Financeiro (mensalidades) & \cod{routers/financeiro.py}, \cod{Financeiro.jsx} & \ok \\
+  --- & Treinos e evolução & \cod{routers/treinos.py}, \cod{Treinos.jsx} & \ok \\
+  RF09 & Dashboard e indicadores & \cod{routers/dashboard.py}, \cod{Dashboard.jsx} & \ok \\
+  --- & Previsão de evasão (IA) & \cod{ai/churn.py} & manual$^{*}$ \\
+  RF11 & Análise de postura (IA) & \cod{ai/postura.py}, \cod{Postura.jsx} & \ok \\
+  RF12 & Comparação CPU $\times$ GPU & \cod{GET /dashboard/benchmark} (desligado em produção) & manual$^{*}$ \\
+  RF13 & Aulas \& Agenda & \cod{routers/aulas.py}, \cod{Aulas.jsx} & \ok \\
+  --- & Relatórios e auditoria & \cod{routers/relatorios.py}, \cod{routers/auditoria.py} & \ok \\
+  RNF01 & Senha guardada só como hash (bcrypt) & \cod{security.py} & \ok \\
+  RNF02 & Sessão por token JWT, revogável & \cod{security.py}, \cod{services/sessoes.py} & \ok \\
+  RNF05 & Nenhuma senha no código & \cod{.env}, \cod{database.py} & \ok \\
+  RNF07 & IA usa GPU quando houver, senão CPU & \cod{ai/churn.py}, \cod{ai/postura\_\allowbreak{}modelos.py} & manual$^{*}$ \\
+  \bottomrule
+\end{xltabular}
+
+{\small $^{*}$ Sem teste automatizado: conferido na tela (risco de evasão no Dashboard e em Relatórios) e pelo
+endpoint de benchmark. Fica como ponto de atenção para a próxima Sprint.}
+
+\subsection{Arquitetura (versão 1.1.1)}
+
+A arquitetura em três camadas foi mantida desde a primeira versão. O que mudou nesta Sprint está em verde: a
+sessão revogável, o 2FA e as mensagens de validação.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small,
+    caixa/.style={draw=grafite, fill=white, rounded corners=3pt, align=center,
+                  minimum width=3.4cm, minimum height=0.9cm, line width=0.6pt},
+    nova/.style={draw=verde, fill=verde!8, rounded corners=3pt, align=center,
+                  minimum width=3.4cm, minimum height=0.9cm, line width=0.9pt},
+    grupo/.style={draw=grafite!60, fill=cinza, rounded corners=6pt, inner sep=10pt},
+    seta/.style={-{Stealth[length=2.5mm]}, line width=0.7pt, color=grafite},
+    banco/.style={cylinder, shape border rotate=90, aspect=0.25, draw=grafite,
+                  fill=grafite!10, align=center, minimum width=3cm, minimum height=1.5cm, line width=0.6pt}
+]
+  \node[caixa] (ui) {Telas por perfil\\\footnotesize React + axios};
+  \node[nova, below=0.5cm of ui] (ui2) {Login com código,\\Meu perfil: sessão e 2FA};
+  \begin{scope}[on background layer]\node[grupo, fit=(ui)(ui2), label={[font=\footnotesize\bfseries]above:Navegador (SPA React + Vite)}] (cli) {};\end{scope}
+
+  \node[caixa, right=2.2cm of ui] (r) {Rotas REST\\\footnotesize perfis (\cod{exige\_\allowbreak{}perfis})};
+  \node[nova, above=0.5cm of r] (sec) {JWT revogável + 2FA\\\footnotesize bcrypt, TOTP};
+  \node[caixa, below=0.5cm of r] (s) {Serviços: regras,\\auditoria, paginação};
+  \node[nova, below=0.5cm of s] (val) {Validação com\\mensagem por campo};
+  \node[caixa, right=0.8cm of sec] (ai1) {IA: Evasão\\\footnotesize PyTorch};
+  \node[caixa, right=0.8cm of s] (ai2) {IA: Postura\\\footnotesize MediaPipe};
+  \begin{scope}[on background layer]\node[grupo, fit=(sec)(val)(ai1)(ai2), label={[font=\footnotesize\bfseries]above:Backend FastAPI}] (api) {};\end{scope}
+
+  \node[banco, below=1.2cm of api] (db) {PostgreSQL / Supabase\\\footnotesize schema \texttt{unifit}};
+
+  \draw[seta] (ui) -- node[above, font=\footnotesize]{HTTPS/JSON} (r);
+  \draw[seta] (r) -- (sec);
+  \draw[seta] (r) -- (s);
+  \draw[seta] (val) -- (s);
+  \draw[seta] (r) -- (ai1);
+  \draw[seta] (r) -- (ai2);
+  \draw[seta] (api.south) -- (db.north);
+\end{tikzpicture}
+\caption{Arquitetura do UniFit 1.1.1 (em verde, o que mudou nesta Sprint).}
+\label{fig:arquitetura}
+\end{figure}
+
+Caminho de uma requisição: a tela chama a API com o token; a API confere se o token não foi revogado e se o
+perfil pode usar a rota; valida os dados (devolvendo a mensagem por campo, se algo estiver errado); o serviço
+aplica a regra de negócio e grava no PostgreSQL, registrando na auditoria as operações sensíveis.
+
+\subsection{Modelo de dados (versão 1.1.1)}
+
+O banco tem 23 tabelas no schema \cod{unifit}. As setas apontam da tabela que guarda a chave para a tabela
+referenciada.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\footnotesize,
+    t/.style={draw=grafite, fill=white, rounded corners=2pt, minimum width=2.5cm, minimum height=0.6cm,
+              line width=0.6pt, font=\footnotesize\ttfamily},
+    n/.style={t, draw=verde, fill=verde!8, line width=0.9pt},
+    fk/.style={-{Stealth[length=2mm]}, color=grafite!80, line width=0.5pt}
+]
+  % centro
+  \node[t] (usuarios) at (0,0) {usuarios};
+  \node[t] (alunos) at (0,-2.2) {alunos};
+  % finanças
+  \node[t] (matriculas) at (-4.2,-2.2) {matriculas};
+  \node[t] (planos) at (-4.2,-0.6) {planos};
+  \node[t] (pagamentos) at (-4.2,-3.8) {pagamentos};
+  % presença e aulas
+  \node[t] (checkins) at (-1.6,-4.4) {checkins};
+  \node[t] (aula_reservas) at (1.6,-4.4) {aula\_reservas};
+  \node[t] (aulas) at (4.4,-4.4) {aulas};
+  % treinos e postura
+  \node[t] (treinos) at (4.4,-2.2) {treinos};
+  \node[t] (treino_itens) at (7.4,-1.2) {treino\_itens};
+  \node[t] (exercicios) at (7.4,-3.2) {exercicios};
+  \node[t] (treino_sessoes) at (4.4,-0.4) {treino\_sessoes};
+  \node[t] (treino_sessao_itens) at (7.4,0.6) {treino\_sessao\_itens};
+  \node[t] (sessoes_postura) at (1.6,-6.0) {sessoes\_postura};
+  \node[t] (postura_avaliacoes) at (5.0,-6.0) {postura\_avaliacoes};
+  \node[t] (previsoes_evasao) at (-1.6,-6.0) {previsoes\_evasao};
+  \node[t] (primeiro_acesso_tokens) at (-4.6,-5.4) {primeiro\_acesso\_tokens};
+  % conta e segurança (ligadas a usuarios)
+  \node[t] (api_keys) at (-4.2,1.4) {api\_keys};
+  \node[t] (senha_tokens) at (-1.4,1.8) {senha\_tokens};
+  \node[t] (email_trocas) at (1.4,1.8) {email\_trocas};
+  \node[t] (auditoria) at (4.4,1.6) {auditoria};
+  \node[n] (sessoes_revogadas) at (0,3.2) {sessoes\_revogadas};
+  \node[t, dashed] (limite_eventos) at (-4.2,3.0) {limite\_eventos};
+
+  \draw[fk] (alunos) -- (usuarios);
+  \draw[fk] (matriculas) -- (alunos);
+  \draw[fk] (matriculas) -- (planos);
+  \draw[fk] (pagamentos) -- (matriculas);
+  \draw[fk] (checkins) -- (alunos);
+  \draw[fk] (aula_reservas) -- (alunos);
+  \draw[fk] (aula_reservas) -- (aulas);
+  \draw[fk] (aulas.north) .. controls +(0,1.0) and +(1.2,-0.4) .. (usuarios.east);
+  \draw[fk] (treinos) -- (alunos);
+  \draw[fk] (treinos) -- (usuarios);
+  \draw[fk] (treino_itens) -- (treinos);
+  \draw[fk] (treino_itens) -- (exercicios);
+  \draw[fk] (treino_sessoes) -- (treinos);
+  \draw[fk] (treino_sessoes) -- (alunos);
+  \draw[fk] (treino_sessao_itens) -- (treino_sessoes);
+  \draw[fk] (treino_sessao_itens.east) .. controls +(0.9,0) and +(0.9,0) .. (exercicios.east);
+  \draw[fk] (sessoes_postura) -- (alunos);
+  \draw[fk] (sessoes_postura.east) .. controls +(4.0,0.2) and +(0,-0.8) .. (exercicios.south);
+  \draw[fk] (postura_avaliacoes) -- (sessoes_postura);
+  \draw[fk] (previsoes_evasao) -- (alunos);
+  \draw[fk] (primeiro_acesso_tokens) -- (alunos);
+  \draw[fk] (api_keys) -- (usuarios);
+  \draw[fk] (senha_tokens) -- (usuarios);
+  \draw[fk] (email_trocas) -- (usuarios);
+  \draw[fk] (auditoria) -- (usuarios);
+  \draw[fk] (sessoes_revogadas) -- (usuarios);
+\end{tikzpicture}
+\caption{Tabelas e chaves estrangeiras. Em verde, a tabela nova desta Sprint; tracejada, a que não se liga a
+outras (controle de tentativas por IP).}
+\label{fig:modelo}
+\end{figure}
+
+\begin{xltabular}{\textwidth}{R{3.8cm} Y}
+  \toprule
+  \textbf{Mudança no banco (1.1.1)} & \textbf{Para que serve} \\
+  \midrule
+  \endhead
+  Tabela \cod{sessoes\_\allowbreak{}revogadas} & Guarda o identificador (\cod{jti}) de cada token encerrado por \emph{Sair},
+  até a hora em que ele venceria. Uma rotina apaga as linhas vencidas. \\
+  \cod{usuarios.sessoes\_\allowbreak{}validas\_\allowbreak{}desde} & \emph{Sair de todos os aparelhos}: tokens emitidos antes desse
+  momento deixam de valer. \\
+  \cod{usuarios.totp\_\allowbreak{}segredo}, \cod{totp\_\allowbreak{}ativo}, \cod{totp\_\allowbreak{}ultimo\_\allowbreak{}passo} & 2FA: o segredo do aplicativo, se
+  está ligado e o último código aceito (o mesmo código não entra duas vezes). \\
+  Migração 016 & Cria o usuário \cod{unifit\_\allowbreak{}app}, que só lê e grava linhas no schema \cod{unifit} (sem
+  apagar tabelas nem mudar a estrutura). \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Instruções de execução (versão 1.1.1)}
+
+Pré-requisitos: Python 3.11 ou mais novo, Node 18 ou mais novo e um PostgreSQL (Supabase).
+
+\begin{enumerate}
+  \item Copiar \cod{.env.example} para \cod{.env} e preencher a senha do banco e o \cod{JWT\_\allowbreak{}SECRET}.
+  \item No SQL Editor do Supabase, rodar em ordem as migrações ainda não aplicadas, até a
+        \cod{015\_\allowbreak{}sessoes\_\allowbreak{}e\_\allowbreak{}2fa.sql}. Depois da 015, todos precisam entrar de novo uma vez.
+  \item (Recomendado) Rodar \cod{016\_\allowbreak{}usuario\_\allowbreak{}backend.sql} e trocar \cod{DB\_\allowbreak{}USER} no \cod{.env} para
+        \cod{unifit\_\allowbreak{}app} (com a senha definida no script).
+  \item Backend:
+\begin{lstlisting}[language=bash]
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python criar_admin.py
+python -m uvicorn app.main:app --reload --port 8000
+\end{lstlisting}
+  \item Frontend:
+\begin{lstlisting}[language=bash]
+cd frontend
+npm install
+npm run dev
+\end{lstlisting}
+  \item Acessar \url{http://localhost:5173} (sistema) e \url{http://localhost:8000/docs} (API).
+\end{enumerate}
+
+Alternativa de produção: \cod{docker compose up --build} (site e API em \url{http://localhost:8080}). Testes:
+Seção~\ref{sec:metodo}.
+
+
+% =============================================================
+\section{Repositório GitHub}\label{sec:repo}
+
+Repositório: \url{https://github.com/Lour3nco/unifit}
+
+\begin{xltabular}{\textwidth}{R{2.2cm} R{2.4cm} Y}
+  \toprule
+  \textbf{Versão} & \textbf{Commit} & \textbf{Conteúdo} \\
+  \midrule
+  \endhead
+  1.1.0 & \cod{ac75a70} & Fim da Sprint 08 (04/12/2026). \\
+  1.1.1 & \cod{fb13100} & Esta Sprint (05/12/2026), commit ``atualizações da V1.1.0'': testes funcionais, de validação e de navegação; correções
+  B14--B20; sessão revogável e 2FA; documentação revisada. \\
+  \bottomrule
+\end{xltabular}
+
+\evidencia{s09_github_commits.png}{Histórico de commits atualizado no GitHub.}{fig:github}
+
+
+% =============================================================
+\section{Dificuldades e próximos passos}\label{sec:proximos}
+
+\subsection{Dificuldades}
+
+\begin{itemize}
+  \item \textbf{Testes que dependem do relógio.} O código do 2FA muda a cada 30 segundos, e um teste falhava só
+        quando rodava na virada do intervalo (B20). Foi preciso fazer o teste usar o intervalo gravado no banco.
+  \item \textbf{Bugs que só aparecem na tela.} B14 e B15 passaram em todos os testes da API: o dado estava
+        certo, só o desenho estava errado. Eles foram achados nos prints da Sprint 08 e geraram um teste novo
+        que lê o CSS.
+  \item \textbf{Tempo da rodada completa.} Os testes do backend usam o banco de verdade, então a rodada completa
+        demora. Na correção de um bug, a equipe roda primeiro só o arquivo de teste do módulo.
+  \item \preencher{Acrescente as dificuldades reais da equipe (organização, prazos, ferramentas).}
+\end{itemize}
+
+\subsection{Próximos passos}
+
+\begin{enumerate}
+  \item Resolver as pendências da Seção~\ref{sec:bugs}: trocar a senha do banco e aplicar a migração 016,
+        instalar o QR code do 2FA e recusar senhas muito comuns.
+  \item Publicar o build de produção com HTTPS para a apresentação.
+  \item Ensaiar a demonstração da versão final, executando os testes ao vivo (\cod{docs/versao-final.md}).
+  \item Criar as tags \cod{v1.1.0} e \cod{v1.1.1} no GitHub e escrever testes automatizados para a IA de
+        evasão e para o benchmark (hoje conferidos à mão).
+\end{enumerate}
+
+\vfill
+\begin{center}\small\itshape
+ UniFit --- Sprint 09.
+\end{center}
+
+\end{document}

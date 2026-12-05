@@ -11,7 +11,7 @@ cd frontend && npm test                 # telas (Vitest + Testing Library)
 | Suíte | Arquivos | Testes | Resultado (05/12/2026) |
 |---|---|---|---|
 | Backend | 19 | TOTAL_BACKEND | RESULTADO_BACKEND |
-| Frontend | 12 | 89 | 89 passaram |
+| Frontend | 13 | 90 | 90 passaram |
 
 ## 1. Testes funcionais
 
@@ -57,7 +57,7 @@ Um dia de uso da academia, passando pelos módulos na ordem em que as pessoas us
 |---|---|---|---|---|---|
 | B14 | Sprint 08 | Linhas do gráfico da análise de postura invisíveis: as cores `--s1`…`--s4` não existiam no tema | Cores definidas no `:root` | `estilos.test.js` (toda `var(--x)` usada precisa existir) | Corrigido |
 | B15 | Sprint 08 | Botões da paginação empilhados: o estilo de coluna do menu valia para todo `<nav>` | Regra restrita a `aside nav` | `estilos.test.js` | Corrigido |
-| B16 | Testes de validação | Erro de formato (e-mail mal escrito, campo faltando, senha curta, número fora da faixa) aparecia só como "Dados inválidos", sem dizer o campo | O backend responde o 422 com `mensagem` em português e o nome do campo (`app/validacao.py`); a tela mostra essa frase | `test_validacoes.py` (31 casos) | Corrigido |
+| B16 | Testes de validação | Erro de formato (e-mail mal escrito, campo faltando, senha curta, número fora da faixa) aparecia só como "Dados inválidos", sem dizer o campo | O backend responde o 422 com `mensagem` em português e o nome do campo (`app/validacao.py`); a tela mostra essa frase | `test_validacoes.py` (35 casos) | Corrigido |
 | B17 | Sprint 08 (R7) | "Sair" só apagava o token do navegador; uma cópia valia até vencer (até 7 dias) | Revogação no servidor + "Sair de todos os aparelhos" (migração 015) | `test_sessoes_e_2fa.py`, `App.test.jsx` | Corrigido |
 | B18 | Testes do 2FA | Com 2FA, digitar a senha certa zerava o contador de códigos errados: dava para testar códigos sem limite | O contador só zera depois do código certo | `test_codigos_errados_bloqueiam_e_senha_certa_nao_zera_o_contador` | Corrigido antes da entrega |
 | B19 | Revisão do "Sair" | O pedido de sair iria sem o token: o axios monta o cabeçalho depois, quando o token já foi apagado | O cabeçalho vai pronto no próprio pedido | revisão de código | Corrigido antes da entrega |
@@ -70,15 +70,19 @@ tela sempre envia a ficha completa; quem integrar pela API deve fazer o mesmo (o
 
 | Pendência | Ação prevista | Responsável |
 |---|---|---|
-| QR code na configuração do 2FA | Instalar o pacote `qrcode` (a instalação de pacotes ficou para a equipe aprovar). Hoje a tela mostra a chave e um link que abre o aplicativo no celular | Equipe |
 | Senha do banco curta e backend como `postgres` (R4) | Trocar a senha no Supabase e aplicar `banco/016_usuario_backend.sql` (testado) | Dono do projeto Supabase |
 | HTTPS no servidor próprio | Seguir `docs/melhorias-sprint08.md` (Caddy + domínio). Para a apresentação, o túnel `cloudflared` já usa HTTPS | Equipe |
-| Senhas muito comuns (R6) | Recusar uma lista das senhas mais usadas no cadastro e na troca | Próxima sprint |
+| Tags `v1.1.0` e `v1.1.1` no GitHub | Criar depois do commit da 1.1.1 (`git tag v1.1.1 && git push --tags`) | Equipe |
+
+Resolvidas ainda na Sprint 09: QR code na configuração do 2FA (pacote `qrcode`, carregado só nessa tela), recusa
+de senhas muito comuns (R6, `app/senhas_comuns.py`) e testes automatizados da IA de evasão e do benchmark
+(`test_ia_evasao.py`, 12 testes: dados, treino, acurácia acima de 70%, sentido do risco, rota do relatório,
+permissões e benchmark).
 
 ## 3. Testes de validação
 
 Dados inválidos são recusados com uma mensagem que diz **o campo e o que corrigir**
-(`backend/tests/test_validacoes.py`, 31 testes). Exemplos:
+(`backend/tests/test_validacoes.py`, 35 testes). Exemplos:
 
 | Situação | Entrada | Mensagem para o usuário |
 |---|---|---|
@@ -86,6 +90,7 @@ Dados inválidos são recusados com uma mensagem que diz **o campo e o que corri
 | Formato | e-mail `ana@` | Formato de e-mail inválido. |
 | Tamanho mínimo | senha `1234567` | Senha: precisa ter pelo menos 8 caractere(s). |
 | Tamanho máximo | senha de 73 caracteres | Senha: pode ter no máximo 72 caracteres. |
+| Senha fraca | `12345678`, `Senha123`, `aaaaaaaaa` | Essa senha é muito comum e fácil de adivinhar. Escolha outra. |
 | Dígito verificador | CPF `111.111.111-11` | CPF inválido. |
 | Faixa numérica | plano com valor -1 / duração 0 | Valor: precisa ser no mínimo 0. / Duração (dias): precisa ser maior que 0. |
 | Tipo | valor `"cem"` | Valor: precisa ser um número. |

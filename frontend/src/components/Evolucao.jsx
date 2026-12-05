@@ -176,7 +176,7 @@ export function ResumoMensal({ sessoes }) {
           <XAxis dataKey="rotulo" tick={eixo} axisLine={false} tickLine={false} interval="preserveStartEnd" />
           <YAxis tick={eixo} axisLine={false} tickLine={false} width={48}
             tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k` : `${v}`)} />
-          <Tooltip cursor={{ fill: "var(--bg)" }} contentStyle={dica}
+          <Tooltip cursor={{ fill: "var(--bg)" }} contentStyle={dica} separator=": "
             formatter={(v, _n, p) => [`${fmtKg(v)} · ${p.payload.sessoes} treino(s)`, "Volume"]} />
           <Bar dataKey="volume" name="Volume" fill="var(--acc)" radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false} />
         </BarChart>
@@ -220,7 +220,7 @@ function CartaoExercicio({ ex }) {
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis dataKey="dia" tick={eixo} axisLine={false} tickLine={false} interval="preserveStartEnd" />
             <YAxis tick={eixo} axisLine={false} tickLine={false} width={48} tickFormatter={(v2) => `${v2}`} />
-            <Tooltip contentStyle={dica} formatter={(val) => [`${val} kg`, "Carga"]} />
+            <Tooltip contentStyle={dica} separator=": " formatter={(val) => [`${val} kg`, "Carga"]} />
             <Line type="monotone" dataKey="carga" stroke="var(--acc)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>

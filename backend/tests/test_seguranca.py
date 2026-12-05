@@ -17,14 +17,15 @@ from app.main import app
 from app.reflexao import tabela
 from app.security import ALGORITHM, criar_token, versao_senha
 from app.services import recuperacao
+from app.services.chaves import criar_chave
 from conftest import SENHA, aluno_id_de, gerar_cpf
 
 # rotas abertas de propósito (login, cadastro, recuperação de senha, planos à venda, saúde e documentação)
-PUBLICAS = {"/auth/login", "/auth/planos", "/auth/cadastro", "/auth/cadastro-equipe", "/auth/esqueci-senha",
-            "/auth/redefinir-senha", "/auth/confirmar-email", "/auth/primeiro-acesso",
+PUBLICAS = {"/auth/login", "/auth/login/2fa", "/auth/planos", "/auth/cadastro", "/auth/cadastro-equipe",
+            "/auth/esqueci-senha", "/auth/redefinir-senha", "/auth/confirmar-email", "/auth/primeiro-acesso",
             "/auth/criar-senha", "/saude", "/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
 # o que um aluno pode alcançar
-DO_ALUNO = ("/meu/", "/auth/", "/minhas-chaves", "/perfil")  # /perfil: todos os perfis
+DO_ALUNO = ("/meu/", "/auth/", "/perfil")  # /perfil: todos os perfis; chaves de API são só da equipe
 
 
 def _rotas():
@@ -45,8 +46,8 @@ def _token(payload: dict, segredo: str = JWT_SECRET, alg: str = ALGORITHM) -> di
 
 def _payload(u, **extra) -> dict:
     agora = datetime.now(timezone.utc)
-    return {"sub": str(u.id), "perfil": "aluno", "sv": versao_senha(u.senha_hash), "exp": agora + timedelta(hours=1),
-            **extra}
+    return {"sub": str(u.id), "perfil": "aluno", "sv": versao_senha(u.senha_hash), "jti": "teste", "iat": agora,
+            "exp": agora + timedelta(hours=1), **extra}
 
 
 # ---------------------------------------------------------------- C1: autenticação e autorização em TODAS as rotas
@@ -274,13 +275,26 @@ def test_login_com_sql_injection_no_email_nao_entra(cliente, conta):
 
 # ---------------------------------------------------------------- C5: acesso a dados de outra pessoa (IDOR)
 
-def test_aluno_nao_revoga_api_key_de_outra_pessoa(cliente, conta):
-    _, auth_a = conta("aluno")
+def test_ninguem_revoga_api_key_de_outra_pessoa(cliente, conta):
+    _, auth_a = conta("instrutor")
     _, auth_b = conta("recepcao")
     chave = cliente.post("/minhas-chaves", json={"nome": "da recepção"}, headers=auth_b).json()
     assert cliente.delete(f"/minhas-chaves/{chave['id']}", headers=auth_a).status_code == 404
     assert cliente.get("/alunos", headers={"X-API-Key": chave["chave"]}).status_code == 200
     assert cliente.get("/minhas-chaves", headers=auth_a).json() == []  # e nem vê a chave na lista
+
+
+def test_aluno_nao_tem_chave_de_api(cliente, conta):
+    _, auth = conta("aluno")
+    assert cliente.get("/minhas-chaves", headers=auth).status_code == 403
+    assert cliente.post("/minhas-chaves", json={"nome": "minha"}, headers=auth).status_code == 403
+
+
+def test_chave_antiga_de_aluno_para_de_funcionar(cliente, conta, db):
+    """Chaves criadas antes da Sprint 10, quando o aluno ainda podia, não entram mais."""
+    u, _ = conta("aluno")
+    chave = criar_chave(db, u.id, "antiga", None)["chave"]
+    assert cliente.get("/meu/resumo", headers={"X-API-Key": chave}).status_code == 401
 
 
 def test_aluno_nao_informa_pagamento_de_outro(cliente, conta, db, plano_id):

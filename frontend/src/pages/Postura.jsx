@@ -203,7 +203,7 @@ function Resultado({ s }) {
                 <XAxis dataKey="t" tickFormatter={(t) => `${t}s`} tick={{ fill: "var(--mute)", fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} tickFormatter={(v) => `${v}°`} width={40}
                   tick={{ fill: "var(--mute)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 8, color: "var(--ink)" }}
+                <Tooltip separator=": " contentStyle={{ background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 8, color: "var(--ink)" }}
                   labelFormatter={(t) => `${t}s`} formatter={(v, n) => [v == null ? "—" : `${v}°`, n]} />
                 <Legend wrapperStyle={{ fontSize: 13, color: "var(--ink)" }} />
                 {series.map(([k, nome, cor]) => (

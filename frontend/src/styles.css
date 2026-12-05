@@ -55,6 +55,7 @@ a{color:var(--acc)}
 /* chave do 2FA para digitar no aplicativo: grande, monoespaçada e quebrando em grupos de 4 */
 .chave-2fa{display:block;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
   font:600 15px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em;word-spacing:.3em;overflow-wrap:anywhere}
+.qr-2fa{width:200px;height:200px;background:#fff;border-radius:8px;padding:6px} /* QR precisa de fundo claro mesmo no tema escuro */
 .chave-linha{display:flex;gap:10px;flex-wrap:wrap}
 .chave-linha input{flex:1 1 320px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0}

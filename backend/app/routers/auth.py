@@ -26,7 +26,7 @@ from ..services.alunos import aluno_do_usuario, ficha_para_cadastro
 from ..services.notificacoes import telefone_e164
 from ..services.usuarios import criar_usuario
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["autenticação"])
 
 
 def _out(u: Usuario) -> UsuarioOut:

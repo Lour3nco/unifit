@@ -1,6 +1,7 @@
 """Testes de integração com um Postgres de verdade, num schema temporário e isolado.
 
-O schema "unifit_teste_<aleatório>" é criado a partir de banco/schema.sql + migrações novas e apagado no fim.
+O schema "unifit_teste_<aleatório>" é criado a partir de banco/schema.sql (a estrutura final, com
+índices e RLS, gerada por exportar_schema.py) e apagado no fim.
 O schema real ("unifit") nunca é tocado. Por padrão usa a conexão do .env; para outro servidor, defina
 TEST_DB_HOST, TEST_DB_PORT, TEST_DB_NAME, TEST_DB_USER e TEST_DB_PASSWORD.
 
@@ -15,10 +16,6 @@ import pytest
 
 SCHEMA = f"unifit_teste_{uuid.uuid4().hex[:8]}"
 BANCO = Path(__file__).resolve().parent.parent / "banco"
-MIGRACOES_DEPOIS_DO_SCHEMA = ("005_pagamento_informado.sql", "006_indices_matricula_postura.sql",
-                              "009_recuperacao_senha.sql", "010_rls_e_permissoes.sql", "011_perfil.sql",
-                              "012_primeiro_acesso.sql", "013_limites_e_auditoria.sql",
-                              "014_avaliacao_postura.sql", "015_sessoes_e_2fa.sql")
 
 # precisa acontecer ANTES de importar o app: database.py e perfis.py leem isso na importação
 os.environ["DB_SCHEMA"] = SCHEMA
@@ -34,7 +31,6 @@ from app.database import engine  # noqa: E402  (só o engine: perfis/models aind
 
 def _criar_schema():
     sql = (BANCO / "schema.sql").read_text(encoding="utf-8")
-    sql += "\n".join((BANCO / m).read_text(encoding="utf-8") for m in MIGRACOES_DEPOIS_DO_SCHEMA)
     with engine.begin() as conn:
         conn.exec_driver_sql(sql.replace('"unifit"', f'"{SCHEMA}"'))
 

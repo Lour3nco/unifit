@@ -122,6 +122,7 @@ def test_aluno_nao_vira_admin_trocando_o_perfil_no_token(cliente, conta):
     """O perfil vale o do banco: um token de aluno com perfil 'administrador' continua sendo aluno."""
     u, _ = conta("aluno")
     forjado = jwt.encode({"sub": str(u.id), "perfil": "administrador", "sv": versao_senha(u.senha_hash),
+                          "jti": "teste", "iat": datetime.now(timezone.utc),
                           "exp": datetime.now(timezone.utc) + timedelta(hours=1)}, JWT_SECRET, algorithm="HS256")
     assert cliente.get("/usuarios", headers={"Authorization": f"Bearer {forjado}"}).status_code == 403
 

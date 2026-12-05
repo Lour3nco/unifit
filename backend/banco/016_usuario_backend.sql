@@ -1,5 +1,5 @@
 -- 016: usuário do banco só para o backend, com o mínimo de permissão (risco R4 da Sprint 08).
--- NÃO é aplicada automaticamente. Passo a passo em docs/banco-usuario-backend.md.
+-- NÃO é aplicada automaticamente. Passo a passo em docs/melhorias-sprint08.md (seção do usuário do banco).
 --
 -- Hoje o backend entra como "postgres" (dono de tudo, pode apagar schema, criar função, ler outros schemas).
 -- Com este usuário, se a senha do .env vazar ou houver uma injeção de SQL, o estrago fica limitado a ler e

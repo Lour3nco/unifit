@@ -12,7 +12,7 @@ from ..services.alunos import vincular_aluno
 from ..services.usuarios import criar_usuario
 
 so_admin = exige_perfis("administrador")
-router = APIRouter(prefix="/usuarios", tags=["usuarios"], dependencies=[Depends(so_admin)])
+router = APIRouter(prefix="/usuarios", tags=["usuários"], dependencies=[Depends(so_admin)])
 
 
 def _out(u: Usuario) -> UsuarioListaOut:

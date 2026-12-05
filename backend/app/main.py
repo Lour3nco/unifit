@@ -67,7 +67,7 @@ for r in (gestao_alunos, planos, financeiro, recepcao, treinos, postura, relator
     app.include_router(r.router)
 
 
-@app.get("/saude")
+@app.get("/saude", tags=["sistema"])
 def saude(db: Session = Depends(get_db)):
     db.execute(text("select 1"))  # falha com 500 se o banco estiver inacessível
     return {"status": "ok", "versao": VERSAO, "schema": DB_SCHEMA}

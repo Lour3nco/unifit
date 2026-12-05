@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 (dezembro de 2026, Sprint 10: versão final)
+
+### Interface
+- Meu perfil: cartões repartidos entre as duas colunas (a da esquerda ficava com um vão vazio).
+- Chaves de API só para a equipe: o aluno não vê o cartão, e a API recusa criar, listar ou usar chave de aluno
+  (inclusive as criadas antes).
+
+### Banco
+- Migração 017: índice em todas as chaves estrangeiras (10 faltavam) e `sessoes_revogadas.usuario_id` obrigatório.
+- `schema.sql` regenerado com a estrutura final (23 tabelas, índices e RLS); os testes montam o banco só por ele.
+- Exportador do schema corrigido: faltavam as colunas `IDENTITY`, e as referências ao schema saíam sem aspas, o
+  que fazia o banco dos testes apontar para as tabelas reais (`test_schema_sql.py` impede a volta).
+
+### Correções
+- Gráficos: dica sem o espaço antes dos dois-pontos ("Volume: 720 kg").
+
+### Documentação
+- `docs/api.md`: referência de todas as rotas, gerada do código (`gerar_doc_api.py`); um teste avisa se ficar
+  desatualizada.
+- README reescrito: instalação, configuração, execução, banco, testes e documentação.
+
 ## 1.1.1 (dezembro de 2026, Sprint 08)
 
 ### Segurança
@@ -8,6 +29,8 @@
 - **Verificação em duas etapas** (aplicativo autenticador) para qualquer perfil, recomendada ao administrador.
   O administrador desliga o 2FA de quem perdeu o celular (registrado na auditoria).
 - Script do usuário de banco com permissão mínima (`banco/016_usuario_backend.sql`, aplicar manualmente).
+- Senhas muito comuns ("12345678", "senha123", um caractere repetido) são recusadas no cadastro e na troca.
+- QR code na configuração do 2FA (a chave escrita continua para quem não tem câmera).
 
 ### Correções
 - B14: linhas do gráfico da análise de postura voltaram a aparecer.
@@ -16,6 +39,7 @@
 
 ### Testes
 - Testes funcionais (jornada de ponta a ponta), de validação e de navegação: `docs/testes-sprint09.md`.
+- Testes automatizados da IA de evasão e do benchmark CPU x GPU (`tests/test_ia_evasao.py`), antes conferidos à mão.
 
 ## 1.1.0 (dezembro de 2026)
 

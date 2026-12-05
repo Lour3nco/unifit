@@ -52,7 +52,7 @@ def usuario_atual(
     # 1) API key (header X-API-Key): acesso programático, age com o perfil do dono da chave
     if chave:
         usuario = usuario_por_chave(db, chave)
-        if usuario is None:
+        if usuario is None or normalizar_perfil(usuario.perfil) == "aluno":  # aluno não tem chave (Sprint 10)
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API key inválida, expirada ou revogada.")
         return usuario
     # 2) Token JWT (login pelo app)

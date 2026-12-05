@@ -22,16 +22,19 @@ export default function Perfil() {
   return (
     <>
       <Foto p={p} />
+      {/* cartões repartidos para as duas colunas terminarem perto uma da outra (antes a direita levava 4) */}
       <div className="grid perfil-grid">
-        <Dados p={p} onSalvo={setP} />
+        <div className="perfil-col">
+          <Dados p={p} onSalvo={setP} />
+          <Senha />
+        </div>
         <div className="perfil-col">
           <Email p={p} onPedido={(email) => setP({ ...p, email_pendente: email })} />
-          <Senha />
           <DoisFatores p={p} onMudou={(ligada) => setP({ ...p, dois_fatores: ligada })} />
           <Sessao />
         </div>
       </div>
-      <ChavesApi />
+      {p.perfil !== "aluno" && <ChavesApi />}{/* integração é coisa da equipe; a API também barra o aluno */}
     </>
   );
 }
@@ -314,6 +317,20 @@ function Sessao() {
 /** Agrupa a chave de 4 em 4 letras para digitar no aplicativo sem se perder. */
 const chaveLegivel = (segredo) => segredo.match(/.{1,4}/g).join(" ");
 
+// O pacote só é baixado quando alguém configura o 2FA (fica fora do bundle principal).
+function QrCode({ texto }) {
+  const [imagem, setImagem] = useState(null);
+  useEffect(() => {
+    let ativo = true;
+    import("qrcode")
+      .then((qr) => qr.toDataURL(texto, { margin: 1, width: 200 }))
+      .then((url) => { if (ativo) setImagem(url); })
+      .catch(() => {}); // sem QR, a chave escrita logo abaixo continua servindo
+    return () => { ativo = false; };
+  }, [texto]);
+  return imagem && <img className="qr-2fa" src={imagem} alt="QR code para o aplicativo autenticador" />;
+}
+
 function DoisFatores({ p, onMudou }) {
   const [config, setConfig] = useState(null); // { segredo, uri } durante a configuração
   const [codigo, setCodigo] = useState("");
@@ -360,13 +377,13 @@ function DoisFatores({ p, onMudou }) {
       {config && (
         <form className="form-col" onSubmit={ativar}>
           <p className="dica" style={{ marginTop: 0 }}>
-            1. No aplicativo, adicione uma conta e escolha digitar a chave:
+            1. No aplicativo, adicione uma conta e leia o QR code:
           </p>
+          <QrCode texto={config.uri} />
+          <p className="dica">Sem câmera? Escolha digitar a chave ou, no celular, <a href={config.uri}>abra direto no
+            aplicativo</a>:</p>
           <code className="chave-2fa">{chaveLegivel(config.segredo)}</code>
-          <p className="dica">
-            No celular, você também pode <a href={config.uri}>abrir direto no aplicativo</a>.
-            <br />2. Digite o código de 6 dígitos que aparecer para ligar.
-          </p>
+          <p className="dica">2. Digite o código de 6 dígitos que aparecer para ligar.</p>
           {campoCodigo}
           <div className="acoes-linha">
             <button className="btn" type="submit" disabled={enviando || codigo.length !== 6}>Ligar</button>
