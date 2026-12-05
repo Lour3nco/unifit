@@ -1,5 +1,5 @@
 """Tarefas periódicas do backend, fora das requisições: renovação das matrículas, mensalidades em atraso e
-limpeza dos eventos de limite de tentativas que já saíram da janela.
+limpeza dos eventos de limite de tentativas que já saíram da janela e das sessões revogadas cujo token já venceu.
 Roda ao subir a API e depois a cada INTERVALO_SEG. Assim nenhuma tela (GET) precisa escrever no banco."""
 import asyncio
 import logging
@@ -7,6 +7,7 @@ import os
 
 from .. import limite
 from ..database import SessionLocal
+from . import sessoes
 from .academia import atualizar_atrasados, renovar_matriculas
 
 log = logging.getLogger("unifit")
@@ -18,6 +19,7 @@ def executar() -> None:
         renovadas = renovar_matriculas(db)  # antes dos atrasados: a nova mensalidade vence hoje, não atrasa
         atualizar_atrasados(db)
     limite.apagar_vencidos()
+    sessoes.apagar_vencidas()
     if renovadas:
         log.info("rotinas: %d matrícula(s) renovada(s)", renovadas)
 

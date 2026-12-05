@@ -1,0 +1,593 @@
+% =============================================================
+%  Documentação de Sprint — UniFit — Sprint 08
+%  "Sistema praticamente concluído"
+%  Compilar com pdflatex (2x para o sumário). Funciona no Overleaf.
+%  Evidências: coloque os prints em imagens/sprint08/ (ou em imagens/)
+%  com os nomes indicados em cada \evidencia{...}; enquanto faltarem,
+%  aparece uma caixa cinza no lugar. No PDF final, una as Sprints
+%  anteriores antes deste documento (exigência do Teams).
+% =============================================================
+\documentclass[11pt,a4paper,final]{article}
+
+% ---------- Idioma e codificação ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+% ---------- Tabelas, cores, símbolos ----------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xltabular}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,backgrounds}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small]{caption}
+\graphicspath{{imagens/}{imagens/sprint08/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Paleta ----------
+\definecolor{azul}{HTML}{2B50AA}
+\definecolor{cinza}{HTML}{F2F2F2}
+\definecolor{verde}{HTML}{2E7D32}
+\definecolor{codbg}{HTML}{F6F8FA}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small UniFit — Documentação de Sprint}
+\rhead{\small Sprint 08}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Comandos auxiliares ----------
+\newcommand{\ok}{\textcolor{verde}{\ding{51}}}
+\newcommand{\nao}{---}
+\newcommand{\cod}[1]{\texttt{#1}}
+\newcommand{\preencher}[1]{\textit{\textcolor{gray}{#1}}}
+\renewcommand{\arraystretch}{1.25}
+
+% tamanho máximo dos prints: cabem na largura do texto e ocupam no máximo ~1/3 da página
+\newlength{\evidW}\newlength{\evidH}
+\AtBeginDocument{\setlength{\evidW}{0.82\textwidth}\setlength{\evidH}{0.32\textheight}}
+\setlength{\fboxsep}{1pt}
+\captionsetup{font=small,skip=4pt}
+
+% \evidencia{arquivo}{legenda}{rótulo}: usa o print se existir; senão mostra caixa de aviso
+\newcommand{\evidencia}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{imagens/sprint08/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/sprint08/#1}}%
+    }{\IfFileExists{imagens/#1}{%
+      \fbox{\includegraphics[width=\evidW,height=\evidH,keepaspectratio]{imagens/#1}}%
+    }{%
+      \fcolorbox{gray!60}{cinza}{\parbox[c][2.4cm][c]{0.8\textwidth}{\centering
+        \preencher{Inserir print: \texttt{imagens/sprint08/\detokenize{#1}}}}}%
+    }}
+    \caption{#2}\label{#3}
+  \end{figure}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codbg},
+  frame=single, rulecolor=\color{gray!40},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {º}{{\textordmasculine}}1
+}
+
+% =============================================================
+
+% =============================================================
+\begin{document}
+
+% ---------- Capa ----------
+\begin{titlepage}
+  \centering
+  \vspace*{3cm}
+  {\Huge\bfseries\color{azul} UniFit\par}
+  \vspace{0.6cm}
+  {\LARGE Documentação de Sprint\par}
+  \vspace{0.3cm}
+  {\Large Sprint 08 --- Sistema praticamente concluído\par}
+  \vspace{1.2cm}
+  {\large Sistema de gestão de academia com previsão de evasão\\
+  e análise de postura por vídeo\par}
+  \vspace{0.8cm}
+  {\small\textbf{Stack:} React + Vite $\cdot$ FastAPI $\cdot$ PostgreSQL (Supabase) $\cdot$ PyTorch $\cdot$ MediaPipe\par}
+  \vfill
+\begin{tabular}{>{\bfseries}l l}
+    \toprule
+    Instituição / Curso & \textbf{UNINASSAU - RECIFE / CIEN. DA COMPUTAÇÃO} \\
+    Disciplina          & \textbf{FABRICA DE SOFTWARE} \\
+    Grupo               & \textbf{UniFit} \\
+    Equipe              & \textbf{Lucas Lourenço, Amhos Cezar, Carlos Guilherme, Vitor Lima} \\
+    Scrum Master        & \preencher{Lucas Lourenço} \\
+    Entrega             & \textbf{Sprint 08} \\
+    Repositório         & \cod{github.com/Lour3nco/unifit} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1.5cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+% =============================================================
+\section{Escopo da Sprint}
+
+A Sprint 08 fecha o desenvolvimento das funcionalidades do UniFit. O sistema está na versão \textbf{V1.1.0},
+publicada no GitHub (commit \cod{ac75a70}, 04/12/2026). O foco desta Sprint foi:
+\begin{itemize}
+  \item concluir as funcionalidades previstas e os itens pendentes da Sprint 07;
+  \item revisar o controle de permissões de ponta a ponta (backend, telas e dados);
+  \item melhorar a usabilidade das telas mais usadas;
+  \item revisar as regras de negócio e corrigir as inconsistências encontradas.
+\end{itemize}
+
+Tudo o que aparece aqui está implementado e roda na V1.1.0. O sistema está pronto para as etapas finais de
+testes, documentação e apresentação.
+
+\subsection{Checklist das entregas obrigatórias}
+
+\begin{center}
+\begin{tabular}{c l l}
+  \toprule
+  & \textbf{Entrega} & \textbf{Onde está no documento} \\
+  \midrule
+  \ok & 1. Todas as funcionalidades implementadas & Seções~\ref{sec:funcionalidades} e~\ref{sec:fluxos} \\
+  \ok & 2. Controle de permissões & Seção~\ref{sec:permissoes} \\
+  \ok & 3. Melhorias de usabilidade & Seção~\ref{sec:usabilidade} \\
+  \ok & 4. Revisão geral das regras de negócio & Seção~\ref{sec:regras} \\
+  \ok & Alterações de escopo, com justificativa & Seção~\ref{sec:escopo} \\
+  \ok & Repositório GitHub atualizado & Seção~\ref{sec:repo} \\
+  \ok & Dificuldades e próximos passos & Seção~\ref{sec:proximos} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+
+% =============================================================
+\section{Funcionalidades concluídas}\label{sec:funcionalidades}
+
+\begin{xltabular}{\textwidth}{c R{3.3cm} Y}
+  \toprule
+  & \textbf{Módulo} & \textbf{O que está implementado} \\
+  \midrule
+  \endhead
+  \ok & Acesso e contas & Login por aba (Aluno ou Equipe), \emph{Manter conectado} (7 dias ou até fechar o
+  navegador), cadastro público de aluno com plano opcional, cadastro de equipe com aprovação do administrador,
+  primeiro acesso por link no e-mail, recuperação de senha por e-mail ou SMS. \\
+  \ok & Meu perfil & Foto, dados pessoais, troca de e-mail confirmada pelo novo endereço, troca de senha (encerra
+  as outras sessões) e chaves de API do próprio usuário. \\
+  \ok & Alunos & Cadastro com matrícula, edição, pesquisa (nome, e-mail, matrícula, CPF), filtro por situação
+  calculada no servidor, paginação e exportação CSV da lista filtrada inteira. \\
+  \ok & Planos e matrículas & Planos com valor, duração e ``à venda''; matrícula, trancamento, cancelamento e
+  encerramento; renovação automática; filtro por situação (inclusive ``vencida''). \\
+  \ok & Financeiro & Mensalidades com filtros (situação, mês, aluno), baixa com forma de pagamento, pagamento
+  informado pelo aluno e confirmado pela recepção, recusa, cancelamento, reabertura, histórico e CSV. \\
+  \ok & Check-in & Entrada e saída pelo balcão (com aviso de atraso) e pelo app (bloqueado sem plano ou com
+  atraso). \\
+  \ok & Treinos e evolução & Exercícios, fichas por aluno, registro das execuções (pelo instrutor ou pelo aluno),
+  gráfico de evolução de carga. \\
+  \ok & Aulas \& Agenda & Grade de segunda a domingo, aulas com instrutor e capacidade, reserva pelo aluno ou pela
+  equipe, check-in da aula, presença, performance por aula e frequência do aluno. \\
+  \ok & Dashboard & Alunos ativos, check-ins, aulas de hoje, receita, inadimplência, gráfico de 7 dias e alunos em
+  risco de evasão. \\
+  \ok & Relatórios & Receita, novos alunos, frequência por dia e hora, aulas, matrículas por situação, planos,
+  risco de evasão, inadimplentes e alunos sem treinar; filtro de período e \textbf{Exportar PDF}. \\
+  \ok & IA de evasão & Rede neural (PyTorch) que calcula a probabilidade de cada aluno sair, sob demanda. \\
+  \ok & IA de postura & Análise de vídeo com MediaPipe (3D): repetições, alertas por repetição, avaliação do
+  instrutor e calibração das regras. \\
+  \ok & Auditoria & Registro de quem fez o quê em mensalidades, matrículas, planos e usuários; tela de consulta
+  com filtros por usuário, ação e período. \\
+  \ok & Usuários & Lista da equipe, criação, aprovação e desativação de contas, troca de perfil. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Concluído nesta Sprint}
+
+Os seis próximos passos registrados na Sprint 07 foram feitos (detalhes em \cod{docs/melhorias-sprint07.md}):
+
+\begin{xltabular}{\textwidth}{c Y R{4.4cm}}
+  \toprule
+  & \textbf{Item} & \textbf{Onde} \\
+  \midrule
+  \endhead
+  \ok & Relatórios gerenciais em PDF e financeiro em CSV. & \cod{Relatorios.jsx},
+  \cod{GET /pagamentos/exportar.csv} \\
+  \ok & Exportação de alunos no servidor, com a lista filtrada inteira. & \cod{GET /alunos/exportar.csv},
+  \cod{services/exportacao.py} \\
+  \ok & Auditoria de matrículas, planos e usuários. & \cod{services/auditoria.py} \\
+  \ok & Tela de Auditoria com filtros. & \cod{Auditoria.jsx}, \cod{GET /auditoria} \\
+  \ok & Paginação no servidor em alunos, matrículas, mensalidades e auditoria. & \cod{services/paginacao.py},
+  \cod{Paginacao.jsx} \\
+  \ok & Testes automáticos das telas do frontend. & Vitest + Testing Library \\
+  \bottomrule
+\end{xltabular}
+
+
+% =============================================================
+\section{Principais fluxos em funcionamento}\label{sec:fluxos}
+
+\subsection{Fluxo 1 --- Matrícula de um aluno novo pela recepção}
+\begin{enumerate}
+  \item A recepção cadastra o aluno já com o plano; a primeira mensalidade é gerada.
+  \item O aluno recebe o link de \textbf{primeiro acesso} e cria a própria senha.
+  \item Ao entrar, ele vai direto para \emph{Pagamentos}, porque deve a primeira mensalidade.
+\end{enumerate}
+\evidencia{s08_fluxo_cadastro.png}{Recepção cadastrando um aluno novo com plano.}{fig:f1a}
+\evidencia{s08_fluxo_primeiro_acesso.png}{Aluno criando a senha pelo link de primeiro acesso.}{fig:f1b}
+
+\subsection{Fluxo 2 --- Pagamento informado pelo aluno e confirmado pela recepção}
+\begin{enumerate}
+  \item Em \emph{Pagamentos}, o aluno usa \textbf{Informar pagamento}; a mensalidade fica ``Aguardando
+        confirmação''.
+  \item No \emph{Financeiro}, o filtro ``Informadas pelo aluno'' mostra a mensalidade, e a recepção confirma.
+  \item A baixa entra no \textbf{Histórico} da mensalidade, com nome, data e forma.
+\end{enumerate}
+\evidencia{s08_fluxo_informar.png}{Aluno informando o pagamento.}{fig:f2a}
+\evidencia{s08_fluxo_confirmar.png}{Recepção confirmando o pagamento informado no Financeiro.}{fig:f2b}
+
+\subsection{Fluxo 3 --- Aula: reserva, bloqueio por atraso e liberação}
+\begin{enumerate}
+  \item O aluno em dia reserva uma vaga e faz o check-in da aula no dia.
+  \item O aluno com mensalidade em atraso tenta reservar e recebe a recusa (403) com a explicação.
+  \item A recepção dá baixa; a reserva passa a ser aceita.
+\end{enumerate}
+\evidencia{s08_fluxo_aula_bloqueio.png}{Reserva recusada para o aluno com mensalidade em atraso.}{fig:f3a}
+\evidencia{s08_fluxo_aula_liberada.png}{Reserva aceita depois da baixa.}{fig:f3b}
+
+\subsection{Fluxo 4 --- Treino e análise de postura}
+\begin{enumerate}
+  \item O instrutor monta a ficha do aluno e registra uma execução; o gráfico de evolução atualiza.
+  \item O instrutor envia o vídeo de um agachamento; o sistema conta as repetições e aponta os alertas.
+  \item O instrutor avalia cada repetição; a calibração usa essas avaliações.
+\end{enumerate}
+\evidencia{s08_fluxo_treino.png}{Ficha de treino e gráfico de evolução do aluno.}{fig:f4a}
+\evidencia{s08_fluxo_postura.png}{Resultado da análise de postura: repetições, alerta e quadro de maior flexão (o gráfico de ângulos vazio é a inconsistência B14).}{fig:f4b}
+
+\subsection{Fluxo 5 --- Gestão: Dashboard, Relatórios e Auditoria}
+\begin{enumerate}
+  \item O administrador acompanha o Dashboard e abre os Relatórios.
+  \item Calcula o risco de evasão e exporta os relatórios em PDF.
+  \item Consulta na Auditoria quem reabriu ou cancelou mensalidades no período.
+\end{enumerate}
+\evidencia{s08_fluxo_relatorio_pdf.png}{Relatórios exportados em PDF (layout de impressão).}{fig:f5a}
+\evidencia{s08_fluxo_auditoria.png}{Tela de Auditoria: quem fez o quê, quando e o detalhe da mudança.}{fig:f5b}
+
+
+% =============================================================
+\section{Controle de permissões}\label{sec:permissoes}
+
+\subsection{Como o controle funciona}
+
+O UniFit tem quatro perfis: \textbf{administrador}, \textbf{recepção}, \textbf{instrutor} e \textbf{aluno}. O
+controle é feito em camadas, e a camada que decide é sempre o \textbf{backend}:
+
+\begin{enumerate}
+  \item \textbf{Perfil por rota:} cada rota declara os perfis aceitos (\cod{exige\_perfis}). Um perfil fora da lista
+        recebe \cod{403} ``Seu perfil não tem acesso a esta função'', mesmo chamando a API direto.
+  \item \textbf{Situação do aluno:} as ações do aluno passam pela regra única \cod{exige\_acesso}: sem plano
+        valendo, nada é liberado; com atraso, o app bloqueia check-in e aulas (Seção~\ref{sec:regras}).
+  \item \textbf{Dados próprios:} as rotas \cod{/meu/...} sempre usam o aluno do token. Um aluno não consegue ler
+        nem alterar dados de outro trocando um número na URL.
+  \item \textbf{Minimização de dados:} o instrutor monta treinos, mas não vê nem pesquisa o CPF dos alunos, nem na
+        tela, nem na API, nem no CSV (LGPD).
+  \item \textbf{Contas da equipe:} quem se cadastra como equipe fica inativo até o administrador aprovar e definir
+        o perfil.
+  \item \textbf{Chaves de API:} agem com o perfil do dono; são revogadas quando ele troca a senha.
+  \item \textbf{Menu:} cada perfil vê só os itens a que tem acesso. O menu é conveniência; a proteção real é a 1.
+\end{enumerate}
+
+\subsection{Matriz de permissões}
+
+\begin{xltabular}{\textwidth}{Y c c c c}
+  \toprule
+  \textbf{Funcionalidade} & \textbf{Admin.} & \textbf{Recepção} & \textbf{Instrutor} & \textbf{Aluno} \\
+  \midrule
+  \endhead
+  Dashboard                                   & \ok & \ok & \ok & \nao \\
+  Alunos: ver e pesquisar                     & \ok & \ok & \ok\textsuperscript{1} & \nao \\
+  Alunos: cadastrar e editar                  & \ok & \ok & \nao & \nao \\
+  Exportar CSV de alunos                      & \ok & \ok & \ok\textsuperscript{1} & \nao \\
+  Planos: criar e alterar                     & \ok & \nao & \nao & \nao \\
+  Matrículas: criar e mudar situação          & \ok & \ok & \nao & \nao \\
+  Financeiro (baixa, reabrir, cancelar, CSV)  & \ok & \ok & \nao & \nao \\
+  Check-in no balcão                          & \ok & \ok & \nao & \nao \\
+  Aulas: montar a grade, reservar para aluno, presença & \ok & \ok & \ok & \nao \\
+  Treinos e fichas dos alunos                 & \ok & \nao & \ok & \nao \\
+  Análise de postura                          & \ok & \nao & \ok & \nao \\
+  Relatórios e cálculo de evasão              & \ok & \nao & \nao & \nao \\
+  Usuários (aprovar, desativar, trocar perfil) & \ok & \nao & \nao & \nao \\
+  Auditoria                                   & \ok & \nao & \nao & \nao \\
+  Início, Pagamentos, reservar aula, check-in pelo app, minha ficha & \nao & \nao & \nao & \ok\textsuperscript{2} \\
+  Meu perfil e chaves de API                  & \ok & \ok & \ok & \ok \\
+  \bottomrule
+\end{xltabular}
+{\footnotesize\textsuperscript{1} Sem o CPF. \quad \textsuperscript{2} Conforme a situação do plano
+(Seção~\ref{sec:regras}).\par}
+
+\subsection{Exemplos de acesso permitido e restrito}
+
+\begin{xltabular}{\textwidth}{R{2.4cm} Y c}
+  \toprule
+  \textbf{Perfil} & \textbf{Tentativa} & \textbf{Resultado} \\
+  \midrule
+  \endhead
+  Recepção & Abrir \emph{Financeiro} e dar baixa em uma mensalidade & \ok\ 200 \\
+  Recepção & Chamar \cod{GET /relatorios} & 403 \\
+  Recepção & Criar um plano (\cod{POST /planos}) & 403 \\
+  Instrutor & Pesquisar aluno pelo nome & \ok\ 200, sem CPF \\
+  Instrutor & Pesquisar aluno pelo CPF & Nenhum resultado \\
+  Instrutor & Dar baixa em mensalidade & 403 \\
+  Aluno & Ver os próprios pagamentos & \ok\ 200 \\
+  Aluno & Chamar \cod{GET /alunos} (lista de todos) & 403 \\
+  Aluno sem plano & Reservar aula pela API & 403 \\
+  Aluno em atraso & Check-in pelo app & 403, com a explicação \\
+  Aluno em atraso & Registrar o próprio treino & \ok\ 201 (decisão da Seção~\ref{sec:regras}) \\
+  Equipe não aprovada & Fazer login & Recusado até a aprovação \\
+  Qualquer perfil & Token antigo depois de trocar a senha & 401 \\
+  \bottomrule
+\end{xltabular}
+
+Esses casos são verificados automaticamente em \cod{test\_permissoes.py}, \cod{test\_qa\_acesso.py} e
+\cod{test\_seguranca.py}.
+
+\subsection{Evidências}
+
+\evidencia{s08_perm_menus.png}{Menu de cada perfil: administrador, recepção, instrutor e aluno.}{fig:p1}
+\evidencia{s08_perm_403.png}{Mesma API com perfis diferentes: recepção em \cod{/relatorios} e instrutor em \cod{/auditoria} recebem \cod{403}; administrador recebe \cod{200}.}{fig:p2}
+\evidencia{s08_perm_instrutor_cpf.png}{Instrutor na tela Alunos: a coluna CPF não aparece.}{fig:p3}
+\evidencia{s08_perm_aprovar.png}{Administrador aprovando uma conta de equipe em Usuários.}{fig:p4}
+
+
+% =============================================================
+\section{Melhorias de usabilidade}\label{sec:usabilidade}
+
+\begin{xltabular}{\textwidth}{R{3.2cm} Y}
+  \toprule
+  \textbf{Tela} & \textbf{Melhoria} \\
+  \midrule
+  \endhead
+  Todas & Interface nova (cabeçalho padrão \cod{PageHeader}, logotipo, cores e espaçamentos consistentes) e menu
+  recolhível no celular. \\
+  Listas & Paginação no servidor com ``Mostrando 1--10 de N''. Antes, o que passava de 200 alunos ou 500
+  mensalidades sumia sem aviso. \\
+  Alunos & Botões de situação com a contagem de cada uma (``Pendentes (5)''); a situação vem do servidor e é a
+  mesma em todas as telas. \\
+  Dashboard & A busca leva o texto para \emph{Alunos}; \emph{+ Novo aluno} abre o formulário direto. \\
+  Login & Abas Aluno e Equipe; \emph{Manter conectado} funcionando; mensagem clara para conta não aprovada. \\
+  Aluno & Entrada certa para cada situação: quem deve a primeira mensalidade cai em \emph{Pagamentos}; plano
+  vencido ou trancado vê um menu reduzido com a explicação; aviso no dia do vencimento. \\
+  Aulas & Grade com domingo, cartões que mostram horário, instrutor e lotação, ``Semana 30 nov -- 6 dez'';
+  botões que só aparecem quando a ação é possível (``Fazer check-in'' só no dia da aula). \\
+  Financeiro & Filtro ``Informadas pelo aluno''; confirmação ao cancelar avisando que o aluno perde o acesso;
+  link \emph{Histórico}; \emph{Exportar CSV}. \\
+  Relatórios & \emph{Exportar PDF} com layout próprio de impressão (papel branco, sem menu, verde escuro nos
+  gráficos). \\
+  Mensagens & Erros da API mostrados em português e com o motivo (``Sua mensalidade atual foi cancelada,
+  procure a recepção''), em vez de mensagens genéricas. \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Evidências}
+
+\evidencia{s08_usab_paginacao.png}{Alunos com contagem por situação nas abas e paginação no servidor (``Mostrando 1--10 de 20 alunos''; botões empilhados: inconsistência B15).}{fig:u1}
+\evidencia{s08_usab_aluno_vencido.png}{Aluno com plano vencido: menu reduzido e explicação em Pagamentos.}{fig:u2}
+\evidencia{s08_usab_celular.png}{Menu no celular.}{fig:u3}
+
+
+% =============================================================
+\section{Revisão geral das regras de negócio}\label{sec:regras}
+
+\subsection{Regras revisadas}
+
+\begin{xltabular}{\textwidth}{c Y}
+  \toprule
+  \textbf{\#} & \textbf{Regra (como está implementada)} \\
+  \midrule
+  \endhead
+  RN1 & \textbf{Plano valendo} = matrícula \cod{ativa} com hoje entre a data de início e a de fim. Só uma
+  matrícula ativa por aluno (índice único no banco). \\
+  RN2 & \textbf{Acesso do aluno} pela regra única \cod{exige\_acesso}: sem plano valendo, tudo bloqueado; em
+  atraso ou com a mensalidade atual cancelada, o app bloqueia check-in e aulas; o balcão libera com aviso. \\
+  RN3 & \textbf{Treino em atraso:} o aluno inadimplente continua registrando o treino, porque a recepção pode
+  deixá-lo entrar pelo balcão. Sem plano valendo, não registra. \\
+  RN4 & \textbf{Mensalidade em atraso} = vencida e não paga. A que o aluno já informou ter pago não conta. \\
+  RN5 & \textbf{Renovação automática:} matrícula ativa que terminou há até 7 dias ganha um novo período e a
+  próxima mensalidade, vencendo no dia. Trancada, cancelada ou encerrada não renova. \\
+  RN6 & \textbf{Reabrir} desfaz uma baixa ou um cancelamento feitos por engano. \\
+  RN7 & \textbf{Aulas:} não se reserva aula que já aconteceu; a capacidade não estoura com reservas simultâneas;
+  o aluno só faz check-in no dia; o aluno não cancela reserva com presença nem de aula passada. \\
+  RN8 & \textbf{Treino} não pode ser registrado com data futura. \\
+  RN9 & \textbf{Situação do aluno} (ativo, pendente, inativo) calculada no banco, a mesma em todas as telas. \\
+  RN10 & \textbf{Auditoria} gravada na mesma transação da ação: ação recusada não deixa registro. \\
+  RN11 & \textbf{Datas} sempre no fuso da academia (America/Sao\_Paulo). \\
+  \bottomrule
+\end{xltabular}
+
+\subsection{Inconsistências encontradas e corrigidas}
+
+\begin{xltabular}{\textwidth}{R{1.3cm} Y Y}
+  \toprule
+  \textbf{\#} & \textbf{Problema} & \textbf{Correção} \\
+  \midrule
+  \endhead
+  B1--B4 & Aluno inadimplente, sem plano, com plano vencido ou trancado reservava aula. & Regra única
+  \cod{exige\_acesso} no backend, também na reserva e no check-in da aula. \\
+  B5 & Reserva de aula em data passada. & Recusada (400). \\
+  B6 & Check-in de aula dias antes. & Só no dia; a equipe lança presença de aula passada. \\
+  B7 & Aluno cancelava reserva com presença, apagando o histórico. & 409 para o aluno; a equipe ainda corrige. \\
+  B8 & Treino com data no futuro. & 422. \\
+  B9 & O bloqueio ``sem plano'' existia só na tela. & Verificado também no backend. \\
+  B10 & O tempo do login revelava quais e-mails existem. & Sempre passa pelo bcrypt. \\
+  B11 & A última vaga podia ser ocupada duas vezes. & Trava da linha da aula (\cod{FOR UPDATE}). \\
+  B12 & À noite, a aula de hoje aparecia como passada. & Data no fuso da academia. \\
+  B13 & Mensalidade cancelada liberava o acesso sem pagamento. & Conta como pendência, igual ao atraso. \\
+  Spr.~06 & Edição de aula criava outra aula; domingo não aparecia. & Formulário carrega a aula; grade com 7 dias. \\
+  Spr.~07 & Listas cortavam registros acima de um limite fixo, sem aviso. & Paginação no servidor. \\
+  Spr.~07 & A situação do aluno era calculada no navegador e podia divergir entre telas. & Calculada no banco. \\
+  Spr.~07 & Trilha de auditoria só no financeiro. & Estendida a matrículas, planos e usuários. \\
+  \bottomrule
+\end{xltabular}
+
+Detalhes e testes de cada item em \cod{docs/correcoes-qa.md}, \cod{docs/proximos-passos-sprint06.md} e
+\cod{docs/melhorias-sprint07.md}.
+
+\subsection{Inconsistências encontradas e ainda abertas}
+
+\begin{xltabular}{\textwidth}{R{1.3cm} Y Y}
+  \toprule
+  \textbf{\#} & \textbf{Problema} & \textbf{Correção prevista} \\
+  \midrule
+  \endhead
+  B14 & No resultado da análise de postura, o gráfico ``Ângulos ao longo do vídeo'' fica vazio
+  (Figura~\ref{fig:f4b}): as linhas usam as cores \cod{var(--s1)} a \cod{var(--s4)}, que não estão
+  definidas no \cod{styles.css}. Os dados chegam (repetições, ângulos e quadro estão certos); só o
+  desenho das linhas some. & Definir \cod{--s1} a \cod{--s4} no tema e incluir um teste de tela que
+  confira a cor das linhas. \\
+  B15 & Os botões de página (anterior, 1, 2, próxima) aparecem empilhados na vertical
+  (Figura~\ref{fig:u1}): a regra global \cod{nav\{flex-direction:column\}}, feita para o menu
+  lateral, também vale para o \cod{nav.paginacao}. A paginação funciona; só o desenho fica
+  torto. & Limitar a regra ao menu (\cod{aside nav}) ou declarar \cod{flex-direction:row} em
+  \cod{.paginacao}. \\
+  \bottomrule
+\end{xltabular}
+
+
+% =============================================================
+\section{Alterações no escopo}\label{sec:escopo}
+
+\begin{xltabular}{\textwidth}{R{3.4cm} Y Y}
+  \toprule
+  \textbf{Alteração} & \textbf{O que mudou} & \textbf{Justificativa} \\
+  \midrule
+  \endhead
+  Modelo de postura & Keypoint R-CNN (2D) trocado por MediaPipe Pose (3D) como padrão; o R-CNN continua
+  como opção. & Vídeo de 7\,s analisado em 2,7\,s em vez de 87\,s na CPU, e ângulos 3D, menos dependentes da
+  posição da câmera. \\
+  Benchmark CPU $\times$ GPU & Mantido, mas desligado por padrão (\cod{BENCHMARK\_ATIVO}). & Ocupa a CPU por
+  vários segundos; serve à demonstração, não ao uso diário. \\
+  Exportação em PDF & Feita pela impressão do navegador, com layout próprio. & Gráficos em vetor, PDF igual à tela
+  e nenhuma biblioteca nova no servidor. \\
+  Cadastro de aluno & Plano passou a ser opcional; o aluno escolhe no primeiro login. & O aluno pode conhecer o
+  sistema antes de contratar. \\
+  ``Meus dados'' & Virou \emph{Início}; os dados pessoais foram para \emph{Meu perfil}, comum a todos os perfis. &
+  Um único lugar para foto, senha e e-mail. \\
+  Treino com atraso & Não bloqueia o registro de treino. & Coerência com o balcão, que deixa entrar com aviso. \\
+  \preencher{Outras} & \preencher{Registre aqui outra funcionalidade retirada ou alterada.} & \\
+  \bottomrule
+\end{xltabular}
+
+
+% =============================================================
+\section{Testes}\label{sec:testes}
+
+\begin{itemize}
+  \item \textbf{Backend (pytest):} 419 casos em 15 arquivos, contra um PostgreSQL de verdade, em um schema
+        temporário que é apagado no fim. Em 04/12/2026: 419 aprovados e nenhuma falha, em cerca de 51 minutos
+        (18 avisos de depreciação de bibliotecas, sem efeito no resultado).
+  \item \textbf{Frontend (Vitest + Testing Library):} 10 arquivos e 50 testes, todos aprovados (04/12/2026).
+        Agora cobrem também telas: Login, Alunos, Aulas, Financeiro, Auditoria, Relatórios e Chaves de API.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{l c}
+  \toprule
+  \textbf{Arquivos novos nesta Sprint} & \textbf{Funções} \\
+  \midrule
+  \cod{test\_auditoria\_paginacao\_exportacao.py} & 20 \\
+  \cod{test\_prefixo\_proxy.py} & 5 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\evidencia{s08_testes_pytest.png}{Execução dos testes do backend (pytest).}{fig:pytest}
+\evidencia{s08_testes_vitest.png}{Execução dos testes do frontend (Vitest).}{fig:vitest}
+
+
+% =============================================================
+\section{Repositório GitHub}\label{sec:repo}
+
+Repositório: \url{https://github.com/Lour3nco/unifit} (branch \cod{main}). O histórico de versões está em
+\cod{CHANGELOG.md}.
+
+\begin{center}
+\small
+\begin{tabular}{l l l l}
+  \toprule
+  \textbf{Commit} & \textbf{Data} & \textbf{Autor} & \textbf{Mensagem} \\
+  \midrule
+  \cod{5cc30cb} & 14/10/2026 & Lour3nco & Versão 1.0 \\
+  \cod{e71829d} & 15/10/2026 & Lour3nco & Atualização do repositório \\
+  \cod{47bf9af} & 20/10/2026 & Lucas Lourenço & Update README.md \\
+  \cod{f261af7} & 20/10/2026 & Lour3nco & UniFit V1.0.0 \\
+  \cod{cb1576d} & 16/11/2026 & Lour3nco & Versão V1.0.1 \\
+  \cod{4aac9c2} & 02/12/2026 & snxzada12 & V1.0.2 \\
+  \cod{ac75a70} & 04/12/2026 & Twubarun & V1.1.0 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\evidencia{s08_github_commits.png}{Histórico de commits atualizado no GitHub.}{fig:github8}
+
+
+% =============================================================
+\section{Dificuldades encontradas e próximos passos}\label{sec:proximos}
+
+\subsection{Dificuldades}
+
+\begin{itemize}
+  \item \textbf{Regras espalhadas:} a mesma regra (acesso do aluno, situação do aluno) existia em várias telas e
+        divergia. Foi preciso centralizar no backend.
+  \item \textbf{Permissões só na tela:} alguns bloqueios existiam apenas no menu; a revisão levou cada um para a
+        API, com teste.
+  \item \textbf{Testes lentos:} a suíte do backend usa o banco remoto e leva dezenas de minutos.
+  \item \textbf{Modelo de postura:} o modelo anterior era lento na CPU; a troca exigiu reescrever a detecção
+        sem mudar as regras.
+  \item \preencher{Acrescente as dificuldades reais da equipe (organização, prazos, ferramentas).}
+\end{itemize}
+
+\subsection{Próximos passos}
+
+\begin{enumerate}
+  \item Corrigir as inconsistências visuais B14 (cores do gráfico de postura) e B15 (botões da paginação),
+        encontradas ao tirar os prints desta sprint.
+  \item Trocar a senha do banco e usar um usuário sem privilégio de superusuário no backend (risco R4 de
+        \cod{docs/seguranca.md}).
+  \item Publicar o build de produção com HTTPS (Docker com nginx) para a apresentação.
+  \item Avaliar 2FA para administradores e o logout com revogação imediata do token.
+  \item Rodar o roteiro de testes finais e preparar a demonstração (\cod{docs/versao-final.md}).
+  \item Organizar os commits por funcionalidade e criar a tag \cod{v1.1.0}.
+\end{enumerate}
+
+\vfill
+\begin{center}\small\itshape
+ UniFit --- Sprint 08.
+\end{center}
+
+\end{document}

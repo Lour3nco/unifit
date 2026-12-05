@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.1 (dezembro de 2026, Sprint 08)
+
+### Segurança
+- **Sair** encerra a sessão no servidor na hora; **Sair de todos os aparelhos** em Meu perfil (migração 015).
+  Depois de atualizar, todos precisam entrar de novo uma vez.
+- **Verificação em duas etapas** (aplicativo autenticador) para qualquer perfil, recomendada ao administrador.
+  O administrador desliga o 2FA de quem perdeu o celular (registrado na auditoria).
+- Script do usuário de banco com permissão mínima (`banco/016_usuario_backend.sql`, aplicar manualmente).
+
+### Correções
+- B14: linhas do gráfico da análise de postura voltaram a aparecer.
+- B15: botões da paginação lado a lado de novo.
+- B16: erros de validação dizem o campo e o que corrigir ("Senha: precisa ter pelo menos 8 caractere(s).").
+
+### Testes
+- Testes funcionais (jornada de ponta a ponta), de validação e de navegação: `docs/testes-sprint09.md`.
+
 ## 1.1.0 (dezembro de 2026)
 
 ### Novidades

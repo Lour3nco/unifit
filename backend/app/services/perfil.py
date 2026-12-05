@@ -89,6 +89,7 @@ def ver(db: Session, usuario: Usuario) -> dict:
     return {
         "id": usuario.id, "nome": usuario.nome, "email": usuario.email, "perfil": _perfil(usuario),
         "foto_versao": versao_foto(usuario), "email_pendente": pendente,
+        "dois_fatores": usuario.totp_ativo,
         "aluno": ({**{c: aluno.get(c) for c in CAMPOS_ALUNO}, "numero_matricula": aluno.get("numero_matricula")}
                   if aluno else None),
     }

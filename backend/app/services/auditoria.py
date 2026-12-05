@@ -1,7 +1,8 @@
 """Trilha de auditoria: quem fez o quê nas operações sensíveis (tabela auditoria, migração 013).
 
 Operações registradas: mensalidades (baixa, reabertura, recusa de informe, cancelamento), matrículas (criação e
-mudança de situação), planos (criação e alteração) e usuários (criação, aprovação/desativação e troca de perfil).
+mudança de situação), planos (criação e alteração) e usuários (criação, aprovação/desativação, troca de perfil e
+desligamento do 2FA por quem perdeu o celular).
 
 O registro entra na MESMA transação da ação e não faz commit: quem chama registra junto com a ação, e o commit da
 ação grava os dois. Se a ação for recusada (409, 404), a transação não é confirmada e nada fica registrado.
@@ -33,6 +34,7 @@ PLANO_CRIAR = "plano.criar"
 PLANO_ALTERAR = "plano.alterar"
 USUARIO_CRIAR = "usuario.criar"
 USUARIO_ALTERAR = "usuario.alterar"
+USUARIO_2FA_DESLIGAR = "usuario.2fa_desligar"
 
 ACOES = {
     PAGAMENTO_BAIXA: Acao("Deu baixa na mensalidade", "mensalidade"),
@@ -45,6 +47,7 @@ ACOES = {
     PLANO_ALTERAR: Acao("Alterou plano", "plano"),
     USUARIO_CRIAR: Acao("Criou usuário", "usuário"),
     USUARIO_ALTERAR: Acao("Alterou usuário", "usuário"),
+    USUARIO_2FA_DESLIGAR: Acao("Desligou a verificação em duas etapas", "usuário"),
 }
 ACOES_PAGAMENTO = (PAGAMENTO_BAIXA, PAGAMENTO_REABRIR, PAGAMENTO_RECUSAR_INFORME, PAGAMENTO_CANCELAR)
 MAX_DETALHE = 300  # tamanho da coluna detalhe

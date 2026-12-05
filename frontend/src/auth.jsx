@@ -64,8 +64,16 @@ export function AuthProvider({ children }) {
     setUsuario(data.usuario);
   }
 
+  /** Com verificação em duas etapas, devolve { desafio } e a sessão só abre em entrarComCodigo. */
   async function entrar(email, senha, acesso, manterConectado) {
     const { data } = await api.post("/auth/login", { email, senha, acesso, manter_conectado: manterConectado });
+    if (data.requer_2fa) return { desafio: data.desafio };
+    guardar(data, manterConectado);
+    return {};
+  }
+
+  async function entrarComCodigo(desafio, codigo, manterConectado) {
+    const { data } = await api.post("/auth/login/2fa", { desafio, codigo });
     guardar(data, manterConectado);
   }
 
@@ -74,15 +82,28 @@ export function AuthProvider({ children }) {
     guardar(data); // já entra logado, com perfil aluno
   }
 
-  function sair() {
+  function limparSessao() {
     apagarToken();
     setAviso("");
     setUsuario(null);
   }
 
+  // avisa o servidor para o token deixar de valer na hora; sem resposta (offline), sai do mesmo jeito
+  function sair() {
+    // o cabeçalho vai já montado: o interceptor do axios roda depois, quando o token já foi apagado
+    const token = lerToken();
+    if (token) api.post("/auth/sair", null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    limparSessao();
+  }
+
+  async function sairDeTodos() {
+    await api.post("/auth/sair-de-todos");
+    limparSessao();
+  }
+
   return (
-    <AuthContext.Provider value={{ usuario, carregando, semConexao, aviso, fotoUrl, verificar, entrar, cadastrar, sair, atualizarUsuario, trocarToken,
-      entrarComToken: guardar }}>
+    <AuthContext.Provider value={{ usuario, carregando, semConexao, aviso, fotoUrl, verificar, entrar, entrarComCodigo,
+      cadastrar, sair, sairDeTodos, atualizarUsuario, trocarToken, entrarComToken: guardar }}>
       {children}
     </AuthContext.Provider>
   );

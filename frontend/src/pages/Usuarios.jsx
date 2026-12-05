@@ -42,11 +42,19 @@ export default function Usuarios() {
     }
   }
 
-  async function alterar(u, mudancas) {
+  const alterar = (u, mudancas) => aplicar(u, () => api.patch(`/usuarios/${u.id}`, mudancas));
+
+  // para quem perdeu o celular do aplicativo autenticador (fica registrado na auditoria)
+  function desligarDoisFatores(u) {
+    if (!window.confirm(`Desligar a verificação em duas etapas de ${u.nome}? Confirme antes que é mesmo a pessoa.`)) return;
+    aplicar(u, () => api.delete(`/usuarios/${u.id}/dois-fatores`));
+  }
+
+  async function aplicar(u, requisicao) {
     setErroLista("");
     setAlterando(u.id);
     try {
-      const { data } = await api.patch(`/usuarios/${u.id}`, mudancas);
+      const { data } = await requisicao();
       setLista((l) => l.map((x) => (x.id === data.id ? data : x)));
     } catch (err) {
       setErroLista(mensagemErro(err));
@@ -108,6 +116,12 @@ export default function Usuarios() {
                         <button type="button" className={u.ativo ? "btn-sec" : "btn compacto"} disabled={ocupado}
                           onClick={() => alterar(u, { ativo: !u.ativo })}>
                           {u.ativo ? "Desativar" : "Aprovar"}
+                        </button>
+                      )}
+                      {!eu && u.dois_fatores && (
+                        <button type="button" className="btn-sec" disabled={ocupado} title="Verificação em duas etapas ligada"
+                          onClick={() => desligarDoisFatores(u)}>
+                          Desligar 2FA
                         </button>
                       )}
                     </td>

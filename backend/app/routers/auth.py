@@ -1,6 +1,8 @@
+import hmac
 import math
 from datetime import timedelta
 
+import jwt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func, select
@@ -9,16 +11,17 @@ from sqlalchemy.orm import Session
 
 from .. import limite
 from ..database import get_db
-from ..deps import usuario_atual
+from ..deps import Sessao, sessao_atual, usuario_atual
 from ..models import Usuario
 from ..perfis import normalizar_perfil
-from ..schemas import (CadastroAlunoIn, CadastroEquipeIn, EsqueciSenhaIn, LoginIn, PrimeiroAcessoIn, RedefinirSenhaIn,
-                       TokenConfirmacaoIn, TokenOut, UsuarioOut)
-from ..security import HASH_FICTICIO, SESSAO_LONGA, SESSAO_PADRAO, criar_token, verificar_senha
+from ..schemas import (CadastroAlunoIn, CadastroEquipeIn, DesafioDoisFatoresOut, EsqueciSenhaIn, LoginDoisFatoresIn,
+                       LoginIn, PrimeiroAcessoIn, RedefinirSenhaIn, TokenConfirmacaoIn, TokenOut, UsuarioOut)
+from ..security import (HASH_FICTICIO, SESSAO_LONGA, SESSAO_PADRAO, criar_desafio_2fa, criar_token, ler_desafio_2fa,
+                        verificar_senha, versao_senha)
 from ..services.academia import criar_matricula, exige_plano_ativo, matricula_vigente, planos_ativos
 from ..services import perfil as perfil_svc
 from ..services import primeiro_acesso
-from ..services import recuperacao
+from ..services import dois_fatores, recuperacao, sessoes
 from ..services.alunos import aluno_do_usuario, ficha_para_cadastro
 from ..services.notificacoes import telefone_e164
 from ..services.usuarios import criar_usuario
@@ -36,7 +39,7 @@ def _token(u: Usuario, validade: timedelta = SESSAO_PADRAO) -> TokenOut:
     return TokenOut(access_token=criar_token(u.id, out.perfil, u.senha_hash, validade), usuario=out)
 
 
-@router.post("/login", response_model=TokenOut)  # RF01
+@router.post("/login", response_model=TokenOut | DesafioDoisFatoresOut)  # RF01
 def login(dados: LoginIn, request: Request, db: Session = Depends(get_db)):
     email, ip = dados.email.lower(), limite.ip_do_cliente(request)
     espera = limite.segundos_bloqueado(email, ip)
@@ -49,7 +52,8 @@ def login(dados: LoginIn, request: Request, db: Session = Depends(get_db)):
     if not verificar_senha(dados.senha, u.senha_hash if u else HASH_FICTICIO) or not u:
         limite.registrar_falha(email, ip)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha incorretos.")
-    limite.registrar_sucesso(email)
+    if not u.totp_ativo:  # com 2FA, zera só depois do código: senha certa não pode zerar os códigos errados
+        limite.registrar_sucesso(email)
     if not u.ativo:  # só informa depois da senha certa
         raise HTTPException(status.HTTP_403_FORBIDDEN,
                             "Sua conta está inativa ou aguardando aprovação do administrador.")
@@ -58,7 +62,43 @@ def login(dados: LoginIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta é de aluno. Use a aba “Aluno” para entrar.")
     if dados.acesso == "aluno" and not eh_aluno:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Esta conta é da equipe. Use a aba “Equipe” para entrar.")
-    return _token(u, SESSAO_LONGA if dados.manter_conectado else SESSAO_PADRAO)
+    if u.totp_ativo:  # a senha certa ainda não abre a sessão: falta o código do aplicativo
+        return DesafioDoisFatoresOut(desafio=criar_desafio_2fa(u.id, u.senha_hash, dados.manter_conectado))
+    return _token(u, _validade(dados.manter_conectado))
+
+
+def _validade(manter_conectado: bool) -> timedelta:
+    return SESSAO_LONGA if manter_conectado else SESSAO_PADRAO
+
+
+@router.post("/login/2fa", response_model=TokenOut)
+def login_dois_fatores(dados: LoginDoisFatoresIn, request: Request, db: Session = Depends(get_db)):
+    """Segunda etapa do login: o desafio (prova da senha certa, 5 minutos) mais o código de 6 dígitos."""
+    try:
+        desafio = ler_desafio_2fa(dados.desafio)
+        u = db.get(Usuario, int(desafio["sub"]))
+    except (jwt.PyJWTError, TypeError, ValueError):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "O tempo para digitar o código acabou. Entre de novo.")
+    # conta desativada, senha trocada ou 2FA desligado nesse meio-tempo: começa de novo
+    if (not u or not u.ativo or not u.totp_ativo
+            or not hmac.compare_digest(str(desafio["sv"]), versao_senha(u.senha_hash))):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "O tempo para digitar o código acabou. Entre de novo.")
+    dois_fatores.conferir_codigo(db, u, dados.codigo, limite.ip_do_cliente(request))
+    db.commit()
+    limite.registrar_sucesso(u.email.lower())
+    return _token(u, _validade(bool(desafio.get("lembrar"))))
+
+
+@router.post("/sair", status_code=status.HTTP_204_NO_CONTENT)
+def sair(sessao: Sessao = Depends(sessao_atual), db: Session = Depends(get_db)):
+    """Encerra esta sessão no servidor: uma cópia do token (roubada ou esquecida) deixa de valer na hora."""
+    sessoes.encerrar(db, sessao.usuario, sessao.token)
+
+
+@router.post("/sair-de-todos", status_code=status.HTTP_204_NO_CONTENT)
+def sair_de_todos(sessao: Sessao = Depends(sessao_atual), db: Session = Depends(get_db)):
+    """Encerra as sessões de todos os aparelhos, inclusive esta. As API keys continuam (têm tela própria)."""
+    sessoes.encerrar_todas(db, sessao.usuario)
 
 
 @router.get("/planos")

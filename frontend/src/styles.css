@@ -10,6 +10,9 @@
   --radius:6px; --radius-sm:4px;
   --sidebar:260px;
   --eyebrow:.14em;
+  /* séries de gráficos (ex.: ângulos da análise de postura): tons que diferem também em claridade, para não
+     depender só da cor. Antes não existiam e as linhas do gráfico sumiam (B14). */
+  --s1:#CBF50F; --s2:#4FB3FF; --s3:#FF9F43; --s4:#E879F9;
 }
 *{box-sizing:border-box}
 html,body{overflow-x:hidden}
@@ -48,6 +51,10 @@ a{color:var(--acc)}
 .quadros-reps figcaption{color:var(--mute);font-size:12px;margin-top:4px}
 .chave-criada{display:flex;flex-direction:column;gap:10px}
 .chave-criada strong{color:var(--warn)}
+.acoes-linha{display:flex;flex-wrap:wrap;gap:8px}
+/* chave do 2FA para digitar no aplicativo: grande, monoespaçada e quebrando em grupos de 4 */
+.chave-2fa{display:block;padding:10px 12px;border-radius:8px;border:1px solid var(--line);
+  font:600 15px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em;word-spacing:.3em;overflow-wrap:anywhere}
 .chave-linha{display:flex;gap:10px;flex-wrap:wrap}
 .chave-linha input{flex:1 1 320px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 .linkbtn{background:none;border:0;padding:0;color:var(--acc);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0}
@@ -113,8 +120,9 @@ aside .logo{padding:4px 6px 18px}
 /* nav */
 .menu-label{text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:var(--mute-2);
   font-weight:700;padding:0 10px;margin:4px 0 6px}
-/* a lista de menu rola sozinha; logo (topo) e card do usuário (rodapé) ficam fixos */
-nav{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;
+/* a lista de menu rola sozinha; logo (topo) e card do usuário (rodapé) ficam fixos.
+   Só o menu lateral: um "nav{...}" solto empilhava também os botões da paginação (B15). */
+aside nav{display:flex;flex-direction:column;gap:4px;flex:1 1 auto;min-height:0;overflow-y:auto;
   margin:0 -4px;padding:0 4px}
 .navitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;
   padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--mute);font-weight:600;font-size:15px;

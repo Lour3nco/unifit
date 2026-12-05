@@ -16,6 +16,7 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci, onPrimeiroAce
   const [manterConectado, setManterConectado] = useState(true);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [desafio, setDesafio] = useState(null); // senha certa de quem usa verificação em duas etapas
   const t = TEXTOS[aba] || TEXTOS.equipe;
 
   function trocar(nova) {
@@ -23,12 +24,23 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci, onPrimeiroAce
     onAba(nova);
   }
 
+  if (desafio) {
+    return (
+      <section className="login">
+        <CodigoDoisFatores desafio={desafio} manterConectado={manterConectado}
+          onVoltar={() => { setDesafio(null); setSenha(""); }} />
+      </section>
+    );
+  }
+
   async function enviar(e) {
     e.preventDefault();
     setErro("");
     setEnviando(true);
     try {
-      await entrar(email.trim(), senha, aba, manterConectado); // aba "aluno"/"equipe": o back-end confere o perfil
+      // aba "aluno"/"equipe": o back-end confere o perfil
+      const r = await entrar(email.trim(), senha, aba, manterConectado);
+      if (r?.desafio) setDesafio(r.desafio);
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
@@ -88,5 +100,45 @@ export default function Login({ aba, onAba, onCadastro, onEsqueci, onPrimeiroAce
         )}
       </form>
     </section>
+  );
+}
+
+/** Segunda etapa do login: o código de 6 dígitos do aplicativo autenticador (vale 5 minutos após a senha). */
+function CodigoDoisFatores({ desafio, manterConectado, onVoltar }) {
+  const { entrarComCodigo } = useAuth();
+  const [codigo, setCodigo] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  async function enviar(e) {
+    e.preventDefault();
+    setErro("");
+    setEnviando(true);
+    try {
+      await entrarComCodigo(desafio, codigo, manterConectado);
+    } catch (err) {
+      setErro(mensagemErro(err));
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form className="login-form" onSubmit={enviar}>
+      <div className="form-logo"><Logo variant="compacta" /></div>
+      <h2>Verificação em duas etapas</h2>
+      <p className="sub">Abra o aplicativo autenticador no celular e digite o código de 6 dígitos da UniFit.</p>
+      <label>Código
+        <input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          inputMode="numeric" autoComplete="one-time-code" placeholder="000000" pattern="\d{6}" required autoFocus />
+      </label>
+      <div className="err" role="alert">{erro}</div>
+      <button className="btn" type="submit" disabled={enviando || codigo.length !== 6}>
+        {enviando ? "Conferindo..." : "Entrar"}
+      </button>
+      <p className="rodape">
+        Perdeu o celular? Peça ao administrador para desligar a verificação da sua conta.{" "}
+        <button type="button" className="linkbtn" onClick={onVoltar}>Voltar</button>
+      </p>
+    </form>
   );
 }

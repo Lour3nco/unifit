@@ -5,7 +5,8 @@ import { renderizar } from "../testes/renderizar";
 import Login from "./Login";
 
 const entrar = vi.fn();
-vi.mock("../auth.jsx", () => ({ useAuth: () => ({ entrar, aviso: "" }) }));
+const entrarComCodigo = vi.fn();
+vi.mock("../auth.jsx", () => ({ useAuth: () => ({ entrar, entrarComCodigo, aviso: "" }) }));
 
 function preencherEEntrar(container) {
   fireEvent.change(container.querySelector('input[type="email"]'), { target: { value: " ana@teste.com " } });
@@ -43,5 +44,25 @@ describe("tela de login", () => {
     expect(screen.getByRole("button", { name: "Primeiro acesso" })).toBeTruthy();
     renderizar(<Login aba="equipe" onAba={() => {}} onPrimeiroAcesso={() => {}} />);
     expect(screen.getAllByRole("button", { name: "Primeiro acesso" })).toHaveLength(1);
+  });
+
+  it("com verificação em duas etapas, pede o código e entra com o desafio", async () => {
+    entrar.mockImplementation(() => Promise.resolve({ desafio: "d-123" }));
+    entrarComCodigo.mockImplementation(() => Promise.resolve());
+    const { container } = renderizar(<Login aba="equipe" onAba={() => {}} />);
+    preencherEEntrar(container);
+    const campo = await screen.findByLabelText("Código");
+    fireEvent.change(campo, { target: { value: "12a3 456" } });
+    expect(campo.value).toBe("123456"); // só dígitos
+    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await waitFor(() => expect(entrarComCodigo).toHaveBeenCalledWith("d-123", "123456", true));
+  });
+
+  it("'Voltar' na etapa do código retorna para a senha", async () => {
+    entrar.mockImplementation(() => Promise.resolve({ desafio: "d-123" }));
+    const { container } = renderizar(<Login aba="equipe" onAba={() => {}} />);
+    preencherEEntrar(container);
+    fireEvent.click(await screen.findByRole("button", { name: "Voltar" }));
+    expect(screen.getByRole("button", { name: "Entrar no painel" })).toBeTruthy();
   });
 });

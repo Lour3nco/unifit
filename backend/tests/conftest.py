@@ -18,7 +18,7 @@ BANCO = Path(__file__).resolve().parent.parent / "banco"
 MIGRACOES_DEPOIS_DO_SCHEMA = ("005_pagamento_informado.sql", "006_indices_matricula_postura.sql",
                               "009_recuperacao_senha.sql", "010_rls_e_permissoes.sql", "011_perfil.sql",
                               "012_primeiro_acesso.sql", "013_limites_e_auditoria.sql",
-                              "014_avaliacao_postura.sql")
+                              "014_avaliacao_postura.sql", "015_sessoes_e_2fa.sql")
 
 # precisa acontecer ANTES de importar o app: database.py e perfis.py leem isso na importação
 os.environ["DB_SCHEMA"] = SCHEMA

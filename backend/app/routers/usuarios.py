@@ -7,7 +7,7 @@ from ..deps import exige_perfis
 from ..models import Usuario
 from ..perfis import normalizar_perfil, perfil_para_banco
 from ..schemas import UsuarioAlterarIn, UsuarioCriarIn, UsuarioListaOut
-from ..services import auditoria
+from ..services import auditoria, dois_fatores
 from ..services.alunos import vincular_aluno
 from ..services.usuarios import criar_usuario
 
@@ -16,7 +16,8 @@ router = APIRouter(prefix="/usuarios", tags=["usuarios"], dependencies=[Depends(
 
 
 def _out(u: Usuario) -> UsuarioListaOut:
-    return UsuarioListaOut(id=u.id, nome=u.nome, email=u.email, perfil=normalizar_perfil(u.perfil), ativo=u.ativo)
+    return UsuarioListaOut(id=u.id, nome=u.nome, email=u.email, perfil=normalizar_perfil(u.perfil), ativo=u.ativo,
+                           dois_fatores=u.totp_ativo)
 
 
 @router.get("", response_model=list[UsuarioListaOut])
@@ -56,4 +57,14 @@ def alterar(usuario_id: int, dados: UsuarioAlterarIn, db: Session = Depends(get_
     db.refresh(u)
     if virou_aluno:
         vincular_aluno(db, u, por_email=True)
+    return _out(u)
+
+
+@router.delete("/{usuario_id}/dois-fatores", response_model=UsuarioListaOut)
+def desligar_dois_fatores(usuario_id: int, db: Session = Depends(get_db), admin: Usuario = Depends(so_admin)):
+    """Para quem perdeu o celular do aplicativo autenticador. Fica registrado na auditoria."""
+    u = db.get(Usuario, usuario_id)
+    if not u:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuário não encontrado.")
+    dois_fatores.desativar_de_outro(db, admin, u)
     return _out(u)

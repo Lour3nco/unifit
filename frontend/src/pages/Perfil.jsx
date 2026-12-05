@@ -27,6 +27,7 @@ export default function Perfil() {
         <div className="perfil-col">
           <Email p={p} onPedido={(email) => setP({ ...p, email_pendente: email })} />
           <Senha />
+          <DoisFatores p={p} onMudou={(ligada) => setP({ ...p, dois_fatores: ligada })} />
           <Sessao />
         </div>
       </div>
@@ -280,15 +281,111 @@ function Senha() {
 // ---------------------------------------------------------------- sessão
 
 function Sessao() {
-  const { sair } = useAuth();
+  const { sair, sairDeTodos } = useAuth();
   const navegar = useNavigate();
+  const { erro, enviando, executar } = useEnvio();
+
+  async function encerrarTodas() {
+    if (!window.confirm("Encerrar a sessão em todos os aparelhos, inclusive neste?")) return;
+    if (await executar(async () => { await sairDeTodos(); return true; })) navegar("/", { replace: true });
+  }
+
   return (
     <section className="card">
       <h3>Sessão</h3>
-      <p className="dica" style={{ marginTop: 0 }}>Trocar a senha encerra a sessão nos outros aparelhos.</p>
-      <button className="btn-sec perigo" type="button" onClick={() => { sair(); navegar("/", { replace: true }); }}>
-        Sair da conta
-      </button>
+      <p className="dica" style={{ marginTop: 0 }}>
+        Esqueceu a conta aberta em outro aparelho? “Sair de todos” encerra todas as sessões na hora.
+      </p>
+      <div className="acoes-linha">
+        <button className="btn-sec perigo" type="button" onClick={() => { sair(); navegar("/", { replace: true }); }}>
+          Sair da conta
+        </button>
+        <button className="btn-sec" type="button" disabled={enviando} onClick={encerrarTodas}>
+          Sair de todos os aparelhos
+        </button>
+      </div>
+      <Mensagens erro={erro} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- verificação em duas etapas
+
+/** Agrupa a chave de 4 em 4 letras para digitar no aplicativo sem se perder. */
+const chaveLegivel = (segredo) => segredo.match(/.{1,4}/g).join(" ");
+
+function DoisFatores({ p, onMudou }) {
+  const [config, setConfig] = useState(null); // { segredo, uri } durante a configuração
+  const [codigo, setCodigo] = useState("");
+  const [senha, setSenha] = useState("");
+  const { erro, ok, setOk, enviando, executar } = useEnvio();
+  const soDigitos = (e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6));
+
+  async function iniciar() {
+    const r = await executar(() => api.post("/perfil/dois-fatores/iniciar"));
+    if (r) { setConfig(r.data); setCodigo(""); }
+  }
+
+  async function ativar(e) {
+    e.preventDefault();
+    const r = await executar(() => api.post("/perfil/dois-fatores/ativar", { codigo }));
+    if (r) { setConfig(null); setCodigo(""); onMudou(true); setOk(r.data.mensagem); }
+  }
+
+  async function desativar(e) {
+    e.preventDefault();
+    const r = await executar(() => api.post("/perfil/dois-fatores/desativar", { senha_atual: senha, codigo }));
+    if (r) { setSenha(""); setCodigo(""); onMudou(false); setOk(r.data.mensagem); }
+  }
+
+  const campoCodigo = (
+    <label>Código do aplicativo
+      <input value={codigo} onChange={soDigitos} inputMode="numeric" autoComplete="one-time-code"
+        placeholder="000000" pattern="\d{6}" required />
+    </label>
+  );
+
+  return (
+    <section className="card">
+      <h3>Verificação em duas etapas {p.dois_fatores && <span className="chip ativo">Ligada</span>}</h3>
+      {!p.dois_fatores && !config && (
+        <>
+          <p className="dica" style={{ marginTop: 0 }}>
+            Além da senha, o login pede um código do aplicativo autenticador do celular (Google Authenticator,
+            Microsoft Authenticator, Authy...). {p.perfil === "administrador" && <b>Recomendado para administradores.</b>}
+          </p>
+          <button className="btn-sec" type="button" disabled={enviando} onClick={iniciar}>Configurar</button>
+        </>
+      )}
+      {config && (
+        <form className="form-col" onSubmit={ativar}>
+          <p className="dica" style={{ marginTop: 0 }}>
+            1. No aplicativo, adicione uma conta e escolha digitar a chave:
+          </p>
+          <code className="chave-2fa">{chaveLegivel(config.segredo)}</code>
+          <p className="dica">
+            No celular, você também pode <a href={config.uri}>abrir direto no aplicativo</a>.
+            <br />2. Digite o código de 6 dígitos que aparecer para ligar.
+          </p>
+          {campoCodigo}
+          <div className="acoes-linha">
+            <button className="btn" type="submit" disabled={enviando || codigo.length !== 6}>Ligar</button>
+            <button className="btn-sec" type="button" onClick={() => setConfig(null)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+      {p.dois_fatores && (
+        <form className="form-col" onSubmit={desativar}>
+          <p className="dica" style={{ marginTop: 0 }}>Para desligar, confirme a senha e um código do aplicativo.</p>
+          <label>Senha atual
+            <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)}
+              autoComplete="current-password" required />
+          </label>
+          {campoCodigo}
+          <button className="btn-sec perigo" type="submit" disabled={enviando || codigo.length !== 6}>Desligar</button>
+        </form>
+      )}
+      <Mensagens erro={erro} ok={ok} />
     </section>
   );
 }

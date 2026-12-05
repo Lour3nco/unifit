@@ -82,12 +82,33 @@ class UsuarioOut(BaseModel):
 
 class UsuarioListaOut(UsuarioOut):
     ativo: bool
+    dois_fatores: bool = False  # 2FA ligado (o administrador pode desligar se a pessoa perder o celular)
 
 
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
     usuario: UsuarioOut
+
+
+class DesafioDoisFatoresOut(BaseModel):
+    """Senha certa de quem tem 2FA: ainda não é sessão. O desafio vale 5 minutos e só serve em /auth/login/2fa."""
+    requer_2fa: Literal[True] = True
+    desafio: str
+
+
+class LoginDoisFatoresIn(BaseModel):
+    desafio: str = Field(max_length=1000)
+    codigo: str = Field(min_length=6, max_length=10)
+
+
+class CodigoDoisFatoresIn(BaseModel):
+    codigo: str = Field(min_length=6, max_length=10)
+
+
+class DesligarDoisFatoresIn(BaseModel):
+    senha_atual: str = Field(max_length=200)
+    codigo: str = Field(min_length=6, max_length=10)
 
 
 class AlunoRisco(BaseModel):

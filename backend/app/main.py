@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -14,6 +15,7 @@ from .prefixo_proxy import PrefixoDoProxy
 from .routers import (aluno, auditoria, auth, aulas, chaves, dashboard, financeiro, gestao_alunos, perfil, planos,
                       postura, recepcao, relatorios, treinos, usuarios)
 from .services import rotinas
+from .validacao import responder_validacao
 
 log = logging.getLogger("unifit")
 
@@ -34,6 +36,7 @@ async def ciclo_de_vida(_app: FastAPI):
 _docs = {} if DOCS_ATIVO else {"docs_url": None, "redoc_url": None, "openapi_url": None}
 app = FastAPI(title="UniFit API", version=VERSAO, lifespan=ciclo_de_vida, **_docs)
 
+app.add_exception_handler(RequestValidationError, responder_validacao)  # 422 em português, com o campo
 app.add_middleware(PrefixoDoProxy)  # /api atrás do Vite/nginx: Swagger e openapi.json com os endereços certos
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "X-API-Key"])

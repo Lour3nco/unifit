@@ -7,8 +7,9 @@ from .. import limite
 from ..database import get_db
 from ..deps import usuario_atual
 from ..models import Usuario
-from ..schemas import PerfilIn, TrocarEmailIn, TrocarSenhaIn
+from ..schemas import CodigoDoisFatoresIn, DesligarDoisFatoresIn, PerfilIn, TrocarEmailIn, TrocarSenhaIn
 from ..security import criar_token
+from ..services import dois_fatores
 from ..services import perfil as svc
 
 router = APIRouter(prefix="/perfil", tags=["meu perfil"])
@@ -64,3 +65,25 @@ def trocar_email(dados: TrocarEmailIn, request: Request, tarefas: BackgroundTask
     tarefas.add_task(svc.email_confirmacao, novo, usuario.nome, link)
     return {"mensagem": f"Enviamos um link de confirmação para {novo}. O e-mail só muda depois do clique "
                         "(o link vale por 1 hora).", "email_pendente": novo}
+
+
+# ---- verificação em duas etapas (aplicativo autenticador) ----
+
+@router.post("/dois-fatores/iniciar")
+def iniciar_dois_fatores(db: Session = Depends(get_db), usuario: Usuario = Depends(usuario_atual)):
+    """Gera o segredo e o endereço do QR code. Só liga depois de /ativar com um código certo."""
+    return dois_fatores.iniciar(db, usuario)
+
+
+@router.post("/dois-fatores/ativar")
+def ativar_dois_fatores(dados: CodigoDoisFatoresIn, request: Request, db: Session = Depends(get_db),
+                        usuario: Usuario = Depends(usuario_atual)):
+    dois_fatores.ativar(db, usuario, dados.codigo, limite.ip_do_cliente(request))
+    return {"mensagem": "Verificação em duas etapas ligada. No próximo login, o app vai pedir o código."}
+
+
+@router.post("/dois-fatores/desativar")
+def desativar_dois_fatores(dados: DesligarDoisFatoresIn, request: Request, db: Session = Depends(get_db),
+                           usuario: Usuario = Depends(usuario_atual)):
+    dois_fatores.desativar(db, usuario, dados.senha_atual, dados.codigo, limite.ip_do_cliente(request))
+    return {"mensagem": "Verificação em duas etapas desligada."}

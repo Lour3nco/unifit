@@ -13,6 +13,8 @@ export function mensagemErro(err, padrao = "Algo deu errado. Tente novamente.") 
   if (!err.response) return "Erro 503: serviço indisponível no momento. Tente novamente em alguns instantes.";
   const detalhe = err.response.data?.detail;
   if (typeof detalhe === "string") return detalhe;
+  // 422: o backend já manda a frase pronta, com o campo ("Senha: precisa ter pelo menos 8 caractere(s).")
+  if (err.response.data?.mensagem) return err.response.data.mensagem;
   if (Array.isArray(detalhe)) {
     // mensagens dos nossos validadores vêm como "Value error, CPF inválido."; as padrão (em inglês) não são mostradas
     const msg = String(detalhe[0]?.msg || "");
