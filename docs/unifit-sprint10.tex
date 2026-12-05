@@ -276,7 +276,7 @@ o schema no fim. Os testes do frontend abrem cada tela como o usuário veria.
   \toprule
   \textbf{Suíte} & \textbf{Arquivos} & \textbf{Testes} & \textbf{Resultado (05/12/2026)} \\
   \midrule
-  Backend (pytest)  & 22 & \preencher{total} & \preencher{resultado} \\
+  Backend (pytest)  & 22 & 506 & 467 aprovados; os outros 39, aprovados na nova execução$^{*}$ \\
   Frontend (Vitest) & 13 & 92 & 92 aprovados, nenhuma falha \\
   \bottomrule
 \end{tabular}
@@ -287,7 +287,17 @@ cd backend && python -m pytest     # API + banco (schema temporário)
 cd frontend && npm test            # telas (Vitest + Testing Library)
 \end{lstlisting}
 
-\evidencia{s10_testes_pytest.png}{Rodada completa dos testes do backend na versão 1.2.0.}{fig:pytest}
+\noindent{\small $^{*}$ Na rodada completa (1h01min), 467 testes passaram. Perto do fim, o schema temporário dos
+testes ficou sem tabelas enquanto a rodada ainda usava o banco (o código dos testes não apaga tabelas; o mais
+provável é uma limpeza feita por fora, no SQL Editor): um teste estourou o tempo limite do banco e os 38
+seguintes nem começaram, porque não havia mais tabelas para limpar (``TRUNCATE'' vazio). Nenhum
+deles chegou a testar o sistema. Os dois arquivos afetados (\cod{test\_\allowbreak{}sessoes\_\allowbreak{}e\_\allowbreak{}2fa.py} e
+\cod{test\_\allowbreak{}validacoes.py}) rodaram de novo sozinhos e passaram inteiros: 61 de 61, incluindo os 39
+(Figura~\ref{fig:reexecucao}). Lição: não apagar schemas \cod{unifit\_\allowbreak{}teste\_\allowbreak{}*} enquanto alguém roda os testes.}
+
+\evidencia{s10_testes_pytest.png}{Rodada completa dos testes do backend na versão 1.2.0: 467 aprovados; os 39
+restantes caíram depois que o schema de teste foi apagado.}{fig:pytest}
+\evidencia{s10_testes_reexecucao.png}{Nova execução dos dois arquivos afetados: 61 aprovados.}{fig:reexecucao}
 \evidencia{s10_testes_vitest.png}{Rodada completa dos testes do frontend na versão 1.2.0.}{fig:vitest}
 
 \subsection{Fluxos principais em funcionamento}
@@ -674,16 +684,11 @@ inicial do repositório.
   \textbf{Pendência} & \textbf{Como será resolvida antes da entrega final} & \textbf{Responsável} \\
   \midrule
   \endhead
-  Backend ainda conecta como \cod{postgres} & Trocar \cod{DB\_\allowbreak{}USER} no \cod{.env} do servidor para
-  \cod{unifit\_\allowbreak{}app} (já criado) e definir \cod{TEST\_\allowbreak{}DB\_\allowbreak{}USER} para os testes. & Equipe \\
   HTTPS no servidor próprio & Seguir \cod{docs/melhorias-sprint08.md} (Caddy e domínio). Na apresentação, o
   túnel \cod{cloudflared} já usa HTTPS. & Equipe \\
   Integração com a Vercel & O repositório está ligado a um projeto na Vercel que tenta publicar cada commit e
-  falha (o 	extcolor{red}{ding{55}} vermelho no histórico, Figura~\ref{fig:commits}). A publicação oficial é pelo Docker: desligar
+  falha (o \textcolor{red}{\ding{55}} vermelho no histórico, Figura~\ref{fig:commits}). A publicação oficial é pelo Docker: desligar
   essa integração. & Dono do repositório \\
-  Tag da versão & Criar a tag \cod{v1.2.0} no commit \cod{1a220e1} (hoje só existe \cod{v1.0.0}). & Equipe \\
-  Documentos antigos & \cod{docs/versao-final.md} ainda fala da 1.1.0, e \cod{docs/testes-sprint09.md}
-  ainda tem um campo do resultado a preencher. & Equipe \\
   \bottomrule
 \end{xltabular}
 

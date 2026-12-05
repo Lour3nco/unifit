@@ -10,8 +10,8 @@ cd frontend && npm test                 # telas (Vitest + Testing Library)
 
 | Suíte | Arquivos | Testes | Resultado (05/12/2026) |
 |---|---|---|---|
-| Backend | 19 | TOTAL_BACKEND | RESULTADO_BACKEND |
-| Frontend | 13 | 90 | 90 passaram |
+| Backend | 21 | 506 | 506 passaram |
+| Frontend | 13 | 92 | 92 passaram |
 
 ## 1. Testes funcionais
 
